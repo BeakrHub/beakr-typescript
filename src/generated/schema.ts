@@ -21662,10 +21662,10 @@ export interface operations {
                      */
                     detail?: "full";
                     /**
-                     * @description links: in (default) or out.
+                     * @description links: in (default), out, or both.
                      * @enum {string}
                      */
-                    direction?: "in" | "out";
+                    direction?: "in" | "out" | "both";
                     /** @description End date YYYY-MM-DD (for timeline). */
                     end_date?: string;
                     /** @description rows: card title(s), as a|b|c. */
