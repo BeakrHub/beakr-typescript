@@ -3434,6 +3434,11 @@ export interface paths {
         /**
          * Mint a session token
          * @description Mint a token for the session with the person's own credential (never a session token).
+         *
+         *     Another of the same person's credentials may mint one: the session moves to that
+         *     key, keeping only the scopes both grant, and tokens minted with the earlier key are
+         *     revoked. A key that reaches more projects than the one that opened the session is
+         *     refused with `403 session_opened_by_another_key`; start a new session.
          */
         post: operations["mint_session_token_v1_sessions__session_id__tokens_post"];
         delete?: never;
@@ -3793,7 +3798,7 @@ export interface components {
         ApiError: {
             /** @description Stable machine-readable error code (see the errors guide); branch on this, not on `message`. */
             code: string;
-            /** @description Structured context for this error; `{}` when there is none. A validation error lists every failing field in `errors`; a scope refusal names `required_scope`. */
+            /** @description Structured context for this error; `{}` when there is none. A validation error lists every failing field in `errors`; a scope refusal names `required_scope`. A session refusal that needs a project (`session_project_required`) also lists the session's projects in `projects`, each `id`, `name` and a one-line `description`. */
             details: {
                 /** @description Every field that failed validation (422 only). */
                 errors?: components["schemas"]["ValidationIssue"][];
@@ -15818,7 +15823,7 @@ export interface components {
             reason?: string | null;
             /**
              * Reason Code
-             * @description Why a skipped item was set aside, or a failed one failed, as a stable code. Skipped: nothing_to_add, empty, file_too_large, blocked_file_type, no_export, export_failed, source_refused_file, sent_by_beakr, same_as_skipped_copy, unprocessable. Partial: compile_partial (the next sync retries the changes left), compile_not_converging (they could not be applied; not sent again until it changes). Failed: compile_failed (the next sync sends it again), import_gave_up (a history import stopped trying it), retry_gave_up (Beakr sent it again 3 times and its compile never finished). Null otherwise, and for items skipped before reasons were recorded.
+             * @description Why a skipped item was set aside, or a failed one failed, as a stable code. Skipped: nothing_to_add, empty, file_too_large, blocked_file_type, no_export, export_failed, source_refused_file, sent_by_beakr, same_as_skipped_copy, unprocessable. Partial: compile_partial (the next sync retries the changes left), compile_not_converging (they could not be applied; not sent again until it changes). Failed: compile_failed (the next sync sends it again), import_gave_up (a history import stopped trying it), retry_gave_up (Beakr sent it again 3 times and its compile never finished, or read it 3 times and hit an error each time), read_failed (Beakr hit an error reading it from the source, so nothing of it reached Knowledge; the next sync reads it again). Null otherwise, and for items skipped before reasons were recorded.
              */
             reason_code?: string | null;
             /**
