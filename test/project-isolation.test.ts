@@ -16,6 +16,7 @@ import {
   PermissionDeniedError,
   SessionEndedError,
   SessionLockedToProjectError,
+  SessionOpenedByAnotherKeyError,
   SessionProjectRequiredError,
   SessionReadOnlyError,
   SessionRequiredError,
@@ -223,6 +224,38 @@ describe("refusals", () => {
     expect(error).toBeInstanceOf(PermissionDeniedError);
     expect(error.sessionId).toBe("s1");
     expect(error.code).toBe("session_project_required");
+  });
+
+  it("a session_project_required refusal lists the session's projects (self-hosted 1.0.9)", async () => {
+    const projects = [
+      { id: "pa", name: "Pharma A", description: "Assay results and lead selection." },
+      { id: "pb", name: "Pharma B", description: "" },
+    ];
+    const error = (await refused(
+      refusal(403, "session_project_required", "A search in a session must name a project (`project_id`).", {
+        session_id: "s1",
+        projects,
+      }),
+    )) as SessionProjectRequiredError;
+    expect(error).toBeInstanceOf(SessionProjectRequiredError);
+    expect(error.projects).toEqual(projects);
+    expect(error.projectNames).toEqual(["Pharma A", "Pharma B"]);
+  });
+
+  it("a key reaching more projects cannot carry a session on (self-hosted 1.0.9)", async () => {
+    const { fetch } = mockFetch([
+      refusal(
+        403,
+        "session_opened_by_another_key",
+        "This session was opened with another of your API keys, which reaches fewer projects than this one, so it cannot move to this key. Start a new session.",
+      ),
+    ]);
+    const error = await client(fetch)
+      .beakr.sessions.mintToken("s1")
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(SessionOpenedByAnotherKeyError);
+    expect(error).toBeInstanceOf(PermissionDeniedError);
+    expect((error as SessionOpenedByAnotherKeyError).code).toBe("session_opened_by_another_key");
   });
 
   it("a write outside a session is a SessionRequiredError", async () => {

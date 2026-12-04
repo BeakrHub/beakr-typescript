@@ -151,6 +151,8 @@ export interface NamedProject {
   name: string;
   /** For a cross-project refusal: how the content came (`cited`, `read_in_session`). */
   via?: string[];
+  /** For `session_project_required`: the project's description, on one line and cut short. */
+  description?: string;
 }
 
 function namedProjects(value: unknown): NamedProject[] {
@@ -262,11 +264,31 @@ export class ProjectContentLockedError extends ProjectIsolationError {
  * 403 `session_project_required`: a call in a session must name a project. A
  * session is confined to its projects, so a call that would run across all of
  * them (research, a document search, an upload or folder without a project) is
- * refused. Pass one of the session's projects (`GET /v1/sessions/current` lists
- * them) and repeat the call for each project you need. It used to be answered as
+ * refused. Pass one of the session's projects and repeat the call for each
+ * project you need. `projects` lists them as the refusal names them (`{id, name,
+ * description}` each, the projects the session has touched first);
+ * `GET /v1/sessions/current` lists every one. It used to be answered as
  * `insufficient_scope`.
  */
-export class SessionProjectRequiredError extends ProjectIsolationError {}
+export class SessionProjectRequiredError extends ProjectIsolationError {
+  /** The session's projects to choose from. */
+  get projects(): NamedProject[] {
+    return namedProjects(this.details["projects"]);
+  }
+
+  get projectNames(): string[] {
+    return this.projects.map((p) => String(p.name ?? p.id));
+  }
+}
+
+/**
+ * 403 `session_opened_by_another_key`: this key cannot carry the session on.
+ * Another of the person's credentials may mint a session's tokens, and the
+ * session moves to it, unless it reaches more projects than the key that opened
+ * the session: that would widen it. Start a new session (a new client, or
+ * `sessions.start()`), or use a key restricted to the session's projects.
+ */
+export class SessionOpenedByAnotherKeyError extends ProjectIsolationError {}
 
 /**
  * 403 `session_route_unavailable`: this route is not served inside a session. A
@@ -300,6 +322,7 @@ const FORBIDDEN_TYPES: Record<string, typeof PermissionDeniedError> = {
   cross_project_write_refused: CrossProjectWriteRefusedError,
   cross_project_owner_required: CrossProjectOwnerRequiredError,
   session_project_required: SessionProjectRequiredError,
+  session_opened_by_another_key: SessionOpenedByAnotherKeyError,
   project_content_locked: ProjectContentLockedError,
   session_route_unavailable: SessionRouteUnavailableError,
 };
