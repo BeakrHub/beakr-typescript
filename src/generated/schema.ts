@@ -19877,9 +19877,11 @@ export interface operations {
                     attribute?: string;
                     /** @description log, proposals: the person behind it (who filed a proposal): a name, email, user id or me. */
                     by?: string;
+                    /** @enum {string} */
+                    change?: "added" | "ended" | "any";
                     /** @description ls: pages with a revision by this person. */
                     changed_by?: string;
-                    /** @description ls: pages with a revision on or after this date. */
+                    /** @description ls: pages revised, rows: rows added or ended, on or after it. */
                     changed_since?: string;
                     /** @description ls: pages with a revision through this client or agent. */
                     changed_via?: string;
