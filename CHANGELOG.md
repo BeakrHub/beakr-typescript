@@ -3,7 +3,7 @@
 Releases of `@beakr/sdk`, the Beakr TypeScript SDK.
 Each release lists the public API changes it supports, taken from the API changelog.
 
-## @beakr/sdk 0.6.0 (2026-12-04)
+## @beakr/sdk 0.6.0 (2026-12-05)
 
 ### Changes
 
@@ -39,6 +39,39 @@ Each release lists the public API changes it supports, taken from the API change
   `no_row_change`, and the new `no_draft_explanation` field holds the reason in
   one sentence, to show the reviewer (dismiss the flag if the card is right).
   `no_draft_explanation` is null in every other answer.
+
+### Client changes
+
+What's new for code that uses `@beakr/sdk`:
+
+- Agent sessions: the client sends the agent session behind its writes, the
+  session and agent that started it, and a run inside it, the way `beakr-cli`
+  does, so writes from an agent swarm (Claude Code running Codex) show whose
+  session they came from. Before this release the SDK sent no session at all.
+
+In detail:
+
+- `new Beakr({ session, run, parentSession, parentAgent })` sends them as
+  `X-Beakr-Session`, `X-Beakr-Run`, `X-Beakr-Parent-Session` and
+  `X-Beakr-Parent-Agent`. In Node, `session` defaults to `BEAKR_SESSION` and
+  `run` to `BEAKR_RUN`, the variables the CLI and the Python SDK read; `""`
+  sends none even when one is set. The parent has no environment default, is
+  not sent when it equals the session, and its agent is sent only beside a
+  parent session, since the engine records them only then.
+- `session`, `run` and `parentSession` are cleaned to what the engine accepts
+  (1 to 128 characters of letters, digits, `.`, `_`, `:` and `-`), as the CLI
+  does: each run of other characters becomes `-` and the value is cut to 128
+  characters; a value with nothing left is not sent. `parentAgent` is cleaned
+  like the CLI's agent label.
+- A session or run read from the environment never replaces the same header in
+  `defaultHeaders`; one passed as an option does, and each header is sent once
+  whatever its letter case.
+- With an engine that supports it,
+  `beakr.knowledge.command("log", { session: "current" })` and the `proposals`
+  command read only the writes made in the client's own session; a client that
+  sends no session is told so. An engine that does not
+  know a header ignores it.
+
 ## @beakr/sdk 0.5.0 (2026-11-26)
 
 ### Changes

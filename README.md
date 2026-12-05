@@ -367,6 +367,40 @@ Without `baseIndex` a batch is read as the whole session from the start. A
 from that position on, by design for clients that compact their transcripts,
 so a stale resend rewrites history rather than failing. Track what you sent.
 
+### Say which agent session is writing
+
+An agent's writes record which of its sessions made them, and which session
+started that one, as `beakr-cli` records them:
+
+| Option | Header | Default (Node) |
+|---|---|---|
+| `session` | `X-Beakr-Session`: the agent's own conversation or thread id | `BEAKR_SESSION` |
+| `run` | `X-Beakr-Run`: a run inside the session (a subagent's thread, a batch) | `BEAKR_RUN` |
+| `parentSession` | `X-Beakr-Parent-Session`: the session that started this one | none |
+| `parentAgent` | `X-Beakr-Parent-Agent`: that session's agent (`claude-code`) | none |
+
+```ts
+// A Codex worker started from a Claude Code conversation.
+const beakr = new Beakr({
+  agent: "codex",
+  session: process.env.CODEX_SESSION_ID,
+  run: process.env.CODEX_THREAD_ID,
+  parentSession: process.env.CLAUDE_CODE_SESSION_ID,
+  parentAgent: "claude-code",
+});
+```
+
+The SDK does not detect agents from the environment; pass what you know. `""`
+sends none even when the variable is set. Values are cleaned to what the engine
+accepts, 1 to 128 characters of letters, digits, `.`, `_`, `:` and `-` (other
+characters become `-`; a value with nothing left is not sent), as the CLI does.
+The parent is not sent when it equals the session, and the parent agent only
+beside a parent session. A session or run read from the environment never
+replaces the same header in `defaultHeaders`.
+`beakr.knowledge.command("log", { session: "current" })` (and `"proposals"`)
+reads only this session's writes. An engine that does not know a header
+ignores it.
+
 ### Query what the caller has connected
 
 The same read-only tools Beakr's own agent uses on Slack, Drive, Jira and the
