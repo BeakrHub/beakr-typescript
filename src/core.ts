@@ -17,6 +17,15 @@
  * - Other 4xx are never retried.
  */
 import {
+  cleanAgent,
+  cleanLabel,
+  labelOption,
+  putSessionHeaders,
+  RUN_ENV,
+  SESSION_ENV,
+  type SessionAttribution,
+} from "./attribution.js";
+import {
   APIConnectionError,
   AuthenticationError,
   BeakrError,
@@ -127,6 +136,35 @@ export interface ClientOptions {
   clientName?: string;
   /** Sent as `X-Beakr-Agent` (attribution only). */
   agent?: string;
+  /**
+   * Sent as `X-Beakr-Session`: the agent session behind the writes (a
+   * conversation or thread id), shown on their provenance. Defaults to
+   * `BEAKR_SESSION` when a process env exists; `""` sends none.
+   */
+  session?: string;
+  /**
+   * Sent as `X-Beakr-Run`: a run inside the session (a subagent's own thread, a
+   * batch). Each proposal the client files carries it as `filed_by.run`.
+   * Defaults to `BEAKR_RUN` when a process env exists; `""` sends none.
+   */
+  run?: string;
+  /**
+   * Sent as `X-Beakr-Parent-Session`: the session that started this one (the
+   * Claude Code conversation running a Codex worker). Not sent when it equals
+   * the session. No environment default.
+   */
+  parentSession?: string;
+  /**
+   * Sent as `X-Beakr-Parent-Agent` beside `parentSession`: the agent that
+   * started this one (`claude-code`). Not sent without a parent session.
+   *
+   * `session`, `run` and `parentSession` are cleaned to what the engine accepts,
+   * 1 to 128 characters of letters, digits, `.`, `_`, `:` and `-` (other
+   * characters become `-`; a value with nothing left is not sent), as the CLI
+   * does; `parentAgent` like the CLI's agent label. A session or run read from
+   * the environment never replaces the same header in `defaultHeaders`.
+   */
+  parentAgent?: string;
   /** Sent as `X-Org-Id` to select an organization for session-like credentials. */
   orgId?: string;
   timeoutMs?: number;
@@ -253,6 +291,12 @@ export class Transport {
   readonly baseUrl: string;
   readonly clientName: string;
   readonly agent: string | undefined;
+  /** The cleaned `X-Beakr-Session`, run and parent this client sends (see `attribution.ts`). */
+  readonly session: string | undefined;
+  readonly run: string | undefined;
+  readonly parentSession: string | undefined;
+  readonly parentAgent: string | undefined;
+  readonly #attribution: SessionAttribution;
   orgId: string | undefined;
   readonly timeoutMs: number;
   readonly maxRetries: number;
@@ -281,6 +325,17 @@ export class Transport {
     this.baseUrl = (options.baseUrl ?? env("BEAKR_BASE_URL") ?? env("BEAKR_API_URL") ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.clientName = options.clientName ?? `sdk-typescript/${VERSION}`;
     this.agent = options.agent;
+    this.#attribution = {
+      session: labelOption(options.session, env(SESSION_ENV)),
+      run: labelOption(options.run, env(RUN_ENV)),
+      // No environment default for the parent: a program names it explicitly.
+      parentSession: cleanLabel(options.parentSession),
+      parentAgent: cleanAgent(options.parentAgent),
+    };
+    this.session = this.#attribution.session.value;
+    this.run = this.#attribution.run.value;
+    this.parentSession = this.#attribution.parentSession;
+    this.parentAgent = this.#attribution.parentAgent;
     this.orgId = options.orgId ?? env("BEAKR_ORG_ID");
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
@@ -473,6 +528,7 @@ export class Transport {
       ...this.#defaultHeaders,
     };
     if (this.agent) headers["X-Beakr-Agent"] = this.agent;
+    putSessionHeaders(headers, this.#defaultHeaders, this.#attribution);
     if (this.orgId) headers["X-Org-Id"] = this.orgId;
     if (options.authenticated !== false) Object.assign(headers, this.authHeader());
     if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;

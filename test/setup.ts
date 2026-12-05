@@ -17,6 +17,9 @@ import { beforeEach } from "vitest";
 import { setCliRunner } from "../src/cli-token.js";
 
 process.env.BEAKR_HOME = mkdtempSync(join(tmpdir(), "beakr-home-empty-"));
+// The session and run a client sends default to these; a test sets them itself.
+delete process.env.BEAKR_SESSION;
+delete process.env.BEAKR_RUN;
 
 beforeEach(() => {
   setCliRunner(async () => ({ exitCode: null, stdout: "", stderr: "", notFound: true }));
