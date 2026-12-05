@@ -652,25 +652,23 @@ npm install /path/to/beakr-sdk-<version>.tgz   # in your project
 
 ## Release
 
-Nothing publishes automatically yet. `.github/workflows/publish.yml` is
-prepared but runs only when a GitHub release is published and the repository
-variable `NPM_PUBLISH_ENABLED` is `true`.
+Publishing a GitHub release publishes the package. A release whose tag is
+`v<version>` (`v0.6.0`) runs `.github/workflows/publish.yml`, which runs every
+check in `ci.yml`, refuses a tag that does not match `package.json`'s version,
+builds, and runs `npm publish --provenance --access public`. It runs only while
+the repository variable `NPM_PUBLISH_ENABLED` is `true` (set it to anything
+else to stop publishing).
 
-To enable it once:
+The upload authenticates with GitHub's OIDC token through npm trusted
+publishing (no npm token is stored; npm 11.5.1 or newer): `@beakr/sdk` has a
+Trusted Publisher for GitHub Actions, owner `BeakrHub`, repository
+`beakr-typescript`, workflow `publish.yml`, environment `npm`. Renaming the
+workflow or the environment breaks publishing until the Trusted Publisher is
+changed to match.
 
-1. Create the `@beakr` organization (scope) on npm, if it does not exist yet,
-   and publish nothing by hand.
-2. On npmjs.com, add a Trusted Publisher for `@beakr/sdk` (package settings,
-   Trusted publishing; for a package that has never been published, follow
-   npm's instructions for a first trusted publish): GitHub Actions, owner
-   `BeakrHub`, repository `beakr-typescript`, workflow `publish.yml`,
-   environment `npm`.
-3. In this repository, create the `npm` environment (Settings, Environments),
-   ideally with required reviewers, and set the repository variable
-   `NPM_PUBLISH_ENABLED` to `true`.
-
-The workflow authenticates with GitHub's OIDC token (no npm token is stored)
-and publishes with provenance.
+To release: `prepare_release.py apply` (below) on a branch, merge it to `main`,
+publish a GitHub release tagged `v<version>` from `main`, then record the
+release and refresh the snapshot as shown below.
 
 ### Versions and release notes come from the API contract
 
@@ -695,6 +693,14 @@ python3 scripts/prepare_release.py check    # what CI and publishing run
 python3 scripts/prepare_release.py record --engine-commit <engine sha>
 python3 scripts/refresh_snapshots.py refresh --engine <engine checkout>
 ```
+
+Record an engine commit that is on the engine's `dev`, `sandbox` or `main`, not
+a feature-branch commit, even when the snapshot was taken from one: the
+engine's CI checks this repository against the recorded commit with
+`git show`, which fails for a commit those branches do not hold. Pick the
+branch merge whose `docs/api/public-openapi.json` and `docs/api/CHANGELOG.md`
+are the same blobs as the snapshot's, and refresh the snapshot from a checkout
+of it.
 
 ## Storing tokens
 
