@@ -6019,6 +6019,49 @@ export interface components {
              */
             token?: string | null;
         };
+        /**
+         * DashboardSelection
+         * @description The dashboard widgets a person pointed at with "Ask Beakr about this".
+         */
+        DashboardSelection: {
+            /**
+             * Canvas Id
+             * Format: uuid
+             * @description The dashboard canvas the widgets are on.
+             */
+            canvas_id: string;
+            /**
+             * Dashboard
+             * @description The dashboard's title when the widgets were chosen.
+             */
+            dashboard?: string | null;
+            /**
+             * Widgets
+             * @description The widgets, in the order they were chosen (at most 10).
+             */
+            widgets: components["schemas"]["DashboardSelectionWidget"][];
+        };
+        /**
+         * DashboardSelectionWidget
+         * @description One dashboard widget a message points at.
+         */
+        DashboardSelectionWidget: {
+            /**
+             * Title
+             * @description The widget's title when it was chosen.
+             */
+            title?: string | null;
+            /**
+             * Type
+             * @description The widget type when it was chosen, e.g. "chart" or "table".
+             */
+            type?: string | null;
+            /**
+             * Widget Id
+             * @description The widget's id in the dashboard's spec.
+             */
+            widget_id: string;
+        };
         /** DocumentsCoverage */
         DocumentsCoverage: {
             /**
@@ -9535,6 +9578,8 @@ export interface components {
              * @example 2026-10-01T14:32:08Z
              */
             created_at: string;
+            /** @description On a user message sent with dashboard widgets chosen by "Ask Beakr about this": the dashboard and the widgets the message is about. Null otherwise. */
+            dashboard_selection?: components["schemas"]["DashboardSelection"] | null;
             /**
              * Flow Parent Message Id
              * @description Id of the flow parent message.
@@ -13665,7 +13710,7 @@ export interface components {
             }[] | null;
             /**
              * Client Context
-             * @description Context from the client, such as the page the person is on.
+             * @description Context from the client, such as the page the person is on. `dashboard_selection` names the dashboard widgets the message is about: `{canvas_id, dashboard?, widgets: [{widget_id, title?, type?}]}`; the agent treats them as what "this" means, and the message keeps them (`dashboard_selection` on the message). Widgets past the first 10, repeated ones and ones without a usable `widget_id` are ignored, and a `canvas_id` that is not a UUID makes the whole selection ignored; neither is an error.
              */
             client_context?: {
                 [key: string]: unknown;
