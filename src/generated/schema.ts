@@ -999,7 +999,7 @@ export interface paths {
         put?: never;
         /**
          * Research a question
-         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
+         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
          */
         post: operations["research_v1_knowledge_research_post"];
         delete?: never;
@@ -11852,6 +11852,80 @@ export interface components {
             truncated_reads: number;
         };
         /**
+         * ResearchEvidenceRow
+         * @description One row of a research ``mode`` result: a Knowledge card and what was found for it.
+         */
+        ResearchEvidenceRow: {
+            /**
+             * Citation Key
+             * @description The key of this row's citation in `sources`: the card itself for a list row, the source document (the passage holding the quote, when it was found) for an evidence row.
+             * @default null
+             */
+            citation_key?: string | null;
+            /**
+             * Disputed
+             * @description Present only when the card holds Facts values a source disputes: each as `Field: value` (at most four). Read the card to see the disputing source before relying on that value.
+             * @default null
+             */
+            disputed?: string[] | null;
+            /**
+             * Finding
+             * @description `mode: "evidence"` only: what the source says on the point the question asks about.
+             * @default null
+             */
+            finding?: string | null;
+            /**
+             * Fits
+             * @description `mode: "list"`: why the card may fit the question, judged from its title and facts. `mode: "evidence"`: one line describing the item, written from its source.
+             * @default null
+             */
+            fits?: string | null;
+            /**
+             * Page Id
+             * Format: uuid
+             * @description The card's id: pass it as `page` to a Knowledge read (`cat`, `sources`).
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Page Type
+             * @description The card's type.
+             * @default null
+             */
+            page_type?: string | null;
+            /**
+             * Quote
+             * @description `mode: "evidence"` only: one sentence copied from the source. Empty when `quote_verified` is false.
+             * @default null
+             */
+            quote?: string | null;
+            /**
+             * Quote Verified
+             * @description `mode: "evidence"` only: true when `quote` occurs in the source text that was read (compared with whitespace collapsed). False means the sentence the model gave was not found there, so it was dropped; check the source before relying on the row.
+             * @default null
+             */
+            quote_verified?: boolean | null;
+            /**
+             * Source Name
+             * @description `mode: "evidence"` only: the source document that was read.
+             * @default null
+             */
+            source_name?: string | null;
+            /**
+             * Sources
+             * @description `mode: "list"` only: the names of the sources the card cites.
+             * @default null
+             */
+            sources?: string[] | null;
+            /**
+             * Title
+             * @description The Knowledge card's title.
+             */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * ResearchResult
          * @example {
          *       "answer": "Lysis now runs for 5 minutes instead of 10, and samples are spun at 4 °C {{wiki:9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14#lysis}}. The change followed the March validation run, where the 10-minute lysis degraded yield {{artifact:3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40}}.",
@@ -11951,6 +12025,12 @@ export interface components {
              * @default null
              */
             entities?: string[] | null;
+            /**
+             * Evidence
+             * @description Present for a `mode` request: the rows of the answer's table as objects, in the table's order. Held to a size limit: `not_checked` says how many rows that fit are not shown in full. Never a complete census; `checked` and `not_checked` say what was searched, screened and read.
+             * @default null
+             */
+            evidence?: components["schemas"]["ResearchEvidenceRow"][] | null;
             /**
              * Gaps
              * @description What research looked for and could not find; empty when the answer is complete.
@@ -19843,6 +19923,13 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    /** @description With `mode`: what you already have, so the call returns only what you have not seen. Send the titles or page ids of the cards you cited and the file names of your sources. A card named here, or resting on a source named here, is left out of the rows and counted in `checked`. Names are matched exactly, ignoring case. Refused with `have_needs_mode` when sent without `mode`. */
+                    have?: string[];
+                    /**
+                     * @description One call that does the search work for a question whose answer is a list of items: it runs many narrow searches over Knowledge, follows links from the entities the question names, and screens every candidate card against the question. `list` returns the cards that could fit as rows, within about 75 seconds, with no source read. `evidence` also reads each kept card's source document and returns one row per source that fits, with what it says and a sentence quoted from it (up to 150 seconds). The rows are in `evidence` and as a table in the answer; `checked` and `not_checked` say what was covered, and the list may be incomplete. Not together with `quick`. Available when enabled for the organization; otherwise the request is refused with `mode_unavailable`.
+                     * @enum {string}
+                     */
+                    mode?: "list" | "evidence";
                     /** @description Research one project. A project-restricted credential must pass one of its projects. Omitted, research covers every project you can see and your connected integrations. */
                     project_id?: string | null;
                     /** @description The question to answer. */

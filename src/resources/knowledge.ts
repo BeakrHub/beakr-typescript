@@ -243,6 +243,22 @@ export interface ResearchOptions {
    * which also reads connected services.
    */
   quick?: boolean;
+  /**
+   * For a question whose answer is a list of items; takes the place of `quick`,
+   * which is then not sent. `"list"` returns the Knowledge cards that could
+   * fit, as rows, with no source read. `"evidence"` reads each kept card's
+   * source and returns one row per source that fits, with what it says and a
+   * quote checked against its text. Rows are in `evidence`; a row whose card
+   * holds values a source disputes names them in `disputed`. Where modes are
+   * not switched on the engine answers 422 `mode_unavailable`.
+   */
+  mode?: "list" | "evidence";
+  /**
+   * With `mode` only: the card titles, card ids or source file names you
+   * already hold. Rows for those are left out, so asking again with what you
+   * cited shows what you missed.
+   */
+  have?: string[];
 }
 
 /** The door's reply: `{content: [{type, text}], outcome, sources}`; a refusal's `outcome.error_code` names why. */
@@ -694,9 +710,12 @@ export class Knowledge extends Resource {
    * summary. `{ quick: false }` runs the full researcher, which also reads
    * connected sources; it waits up to {@link RESEARCH_TIMEOUT_MS} (or the
    * client's timeout, if longer), since the engine allows it up to 150s.
+   * `{ mode }` asks for a table of rows instead (see {@link ResearchOptions});
+   * it waits as long as the full researcher.
    */
   research(query: string, projectId?: string, options: ResearchOptions = {}): Promise<ResearchResult> {
-    const quick = options.quick ?? true;
+    // The engine refuses `mode` beside `quick`, so a mode call carries no quick.
+    const quick = options.mode === undefined && (options.quick ?? true);
     return this.transport.request({
       method: "POST",
       path: "/v1/knowledge/research",
@@ -704,6 +723,8 @@ export class Knowledge extends Resource {
         query,
         ...(projectId ? { project_id: projectId } : {}),
         ...(quick ? { quick: true } : {}),
+        ...(options.mode !== undefined ? { mode: options.mode } : {}),
+        ...(options.have !== undefined ? { have: options.have } : {}),
       },
       minTimeoutMs: quick ? QUICK_RESEARCH_TIMEOUT_MS : RESEARCH_TIMEOUT_MS,
     });
