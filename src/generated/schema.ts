@@ -20098,6 +20098,8 @@ export interface operations {
                     page_type?: string;
                     /** @description For ls: list only the direct children of this page (slug, title, UUID, or wiki citation key from ls). Use it to walk the tree one level at a time instead of relying on the truncated index in the prompt. */
                     parent?: string;
+                    /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
+                    parent_session?: string;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
@@ -20110,10 +20112,14 @@ export interface operations {
                     rev?: number;
                     /** @description Second revision number (for diff end). Defaults to current. */
                     rev2?: number;
+                    /** @description log, proposals: a run, exactly. */
+                    run?: string;
                     /** @description Project name or id to read in. Omitted, a read covers every project you can see (a project-restricted credential: its own projects). */
                     scope?: string;
                     /** @description cat and provenance. cat: read ONE section instead of the whole page -- far cheaper, and the id is what edit_section and merge composition take. provenance: that one section's citations, in the same shape. */
                     section_id?: string;
+                    /** @description log, proposals: a session id or label as printed, or current. */
+                    session?: string;
                     /** @description log, proposals: from this date (YYYY-MM-DD, a UTC day) or ISO time. */
                     since?: string;
                     /**
@@ -20153,10 +20159,10 @@ export interface operations {
                     /** @description log, proposals: client or agent prefix, any case (claude-code, codex, beakr-cli). */
                     via?: string;
                     /**
-                     * @description rows: values (default), census (entity and value only, 300 rows), fields (field names, counts, examples), groups (one page_type's likely synonym names) or conflicts (facts: one card's different values for one field at one time, both sides cited).
+                     * @description rows: values (default), census (entity and value only, 300 rows), fields (field names, counts, examples), groups (one page_type's likely synonym names) or conflicts (facts: one card's different values for one field at one time, both sides cited). log: sessions (who worked in which session).
                      * @enum {string}
                      */
-                    view?: "values" | "census" | "fields" | "groups" | "conflicts";
+                    view?: "values" | "census" | "fields" | "groups" | "conflicts" | "sessions";
                 } & {
                     [key: string]: unknown;
                 };
