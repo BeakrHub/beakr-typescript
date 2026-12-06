@@ -11881,6 +11881,12 @@ export interface components {
              */
             fits?: string | null;
             /**
+             * Flags
+             * @description Present only when the card has open review flags (at most four, oldest first): what Knowledge raised on it for a person. Filter rows on a flag's `kind` to read the result as a view, for example the cards this question reaches that carry a contradiction.
+             * @default null
+             */
+            flags?: components["schemas"]["ResearchEvidenceRowFlag"][] | null;
+            /**
              * Page Id
              * Format: uuid
              * @description The card's id: pass it as `page` to a Knowledge read (`cat`, `sources`).
@@ -11922,6 +11928,21 @@ export interface components {
              * @description The Knowledge card's title.
              */
             title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ResearchEvidenceRowFlag */
+        ResearchEvidenceRowFlag: {
+            /**
+             * Kind
+             * @description What kind of flag: `contradiction` (sources disagree), `unverifiable` (a claim could not be confirmed), `likely_error` (a value looks wrong), `ambiguity` (unclear what is meant or whose record it is), `review` for an older flag that names no kind, or another kind Knowledge has since added.
+             */
+            kind: string;
+            /**
+             * Reason
+             * @description What was raised, in one or two sentences.
+             */
+            reason: string;
         } & {
             [key: string]: unknown;
         };
