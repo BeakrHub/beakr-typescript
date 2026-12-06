@@ -2,7 +2,7 @@
   "sources": {
     "beakr-engine": {
       "repository": "BeakrHub/beakr-engine",
-      "commit": "b439d8bd5fb8be230ce69d1a5952abe94a4a3355",
+      "commit": "16757e73dbe27234a94c52e823f84f766a1e206b",
       "uncommitted_changes": false,
       "files": {
         "docs/api/CHANGELOG.md": "sha256:c617f6d79cc8ec7d403eb3740578cbd580fc82e1cc8a021bf0453af51fa1b2c2",
