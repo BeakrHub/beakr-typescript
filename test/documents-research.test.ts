@@ -16,6 +16,17 @@ it("keeps research limitations and unknown cost", async () => {
   expect(await beakr.knowledge.research("question")).toEqual(data);
 });
 
+it("a research mode sends mode and have, and never quick beside them", async () => {
+  // The engine refuses mode beside quick (422 mode_conflicts_with_quick).
+  const { fetch, calls } = mockFetch([json({ text: "ok" }), json({ text: "ok" })]);
+  const { beakr } = client(fetch);
+  const have = ["Acme Supplies", "contracts/acme-2024.pdf"];
+  await beakr.knowledge.research("which suppliers?", undefined, { mode: "list", have });
+  await beakr.knowledge.research("which suppliers?", "Deals", { mode: "evidence", quick: true });
+  expect(calls[0]!.body).toEqual({ query: "which suppliers?", mode: "list", have });
+  expect(calls[1]!.body).toEqual({ query: "which suppliers?", project_id: "Deals", mode: "evidence" });
+});
+
 
 it("documentsSearch sends the search command with its options and scope", async () => {
   const results = [{ source_ref: "beakr-source:v1:key:x.f1", passages: [] }];
