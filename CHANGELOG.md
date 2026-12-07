@@ -3,6 +3,9 @@
 Releases of `@beakr/sdk`, the Beakr TypeScript SDK.
 Each release lists the public API changes it supports, taken from the API changelog.
 
+## @beakr/sdk 0.8.0 (2026-12-06)
+
+No public API changes.
 ## @beakr/sdk 0.7.0 (2026-12-05)
 
 ### Changes
