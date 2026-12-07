@@ -11883,7 +11883,7 @@ export interface components {
         ResearchEvidenceRow: {
             /**
              * Citation Key
-             * @description The key of this row's citation in `sources`: the card itself for a list row, the source document (the passage holding the quote, when it was found) for an evidence row.
+             * @description The key of this row's citation in `sources`: the card itself for a list row, the source document (the passage holding the quote, when it was found) for an evidence row, or the passage the card cites from a connected item when that is what was read.
              * @default null
              */
             citation_key?: string | null;
@@ -11956,7 +11956,7 @@ export interface components {
             quote_verified?: boolean | null;
             /**
              * Source Name
-             * @description `mode: "evidence"`: the source document that was read. `mode: "challenge"`: the source the row cites, when the card records one.
+             * @description `mode: "evidence"`: the source that was read: a document, or a connected item (a Slack channel, a calendar event, meeting notes) of which only the passages the card cites were read; `not_checked` names the rows read that way. `mode: "challenge"`: the source the row cites, when the card records one.
              * @default null
              */
             source_name?: string | null;
@@ -11972,6 +11972,12 @@ export interface components {
              * @default null
              */
             stance?: string | null;
+            /**
+             * Stance From
+             * @description `mode: "challenge"` only, on an `against` row, and absent when the stance comes from reading the row alone. `card_record`: the card records a source contradicting the row that states the claim, and this is the row that source backs; read on its own, the row was not judged to oppose the claim, so it has no `quote`. `reading_and_card_record`: the row was read as opposing the claim and the card records the same dispute.
+             * @default null
+             */
+            stance_from?: string | null;
             /**
              * Title
              * @description The Knowledge card's title.
