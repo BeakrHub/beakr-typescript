@@ -999,7 +999,7 @@ export interface paths {
         put?: never;
         /**
          * Research a question
-         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
+         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. To check a claim, pass it as `query` with `mode: "challenge"`: the Facts rows that state it and the ones that state otherwise come back as rows. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
          */
         post: operations["research_v1_knowledge_research_post"];
         delete?: never;
@@ -11852,6 +11852,31 @@ export interface components {
             truncated_reads: number;
         };
         /**
+         * ResearchContradictionFlag
+         * @description An open contradiction flag on the card a challenged claim is about.
+         */
+        ResearchContradictionFlag: {
+            /**
+             * Page Id
+             * Format: uuid
+             * @description The card's id.
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Reason
+             * @description What the flag says disagrees, as it was filed.
+             */
+            reason: string;
+            /**
+             * Title
+             * @description The flagged Knowledge card's title.
+             */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * ResearchEvidenceRow
          * @description One row of a research ``mode`` result: a Knowledge card and what was found for it.
          */
@@ -11863,11 +11888,23 @@ export interface components {
              */
             citation_key?: string | null;
             /**
+             * Date
+             * @description `mode: "challenge"` only: the day the row is dated (its When, else the day its source was recorded), as YYYY-MM-DD. Absent for an undated row.
+             * @default null
+             */
+            date?: string | null;
+            /**
              * Disputed
              * @description Present only when the card holds Facts values a source disputes: each as `Field: value` (at most four). Read the card to see the disputing source before relying on that value.
              * @default null
              */
             disputed?: string[] | null;
+            /**
+             * Field
+             * @description `mode: "challenge"` only: the Facts row's attribute.
+             * @default null
+             */
+            field?: string | null;
             /**
              * Finding
              * @description `mode: "evidence"` only: what the source says on the point the question asks about.
@@ -11887,6 +11924,12 @@ export interface components {
              */
             flags?: components["schemas"]["ResearchEvidenceRowFlag"][] | null;
             /**
+             * On Claim Card
+             * @description `mode: "challenge"` only: true when the row is on the card the claim is about. A row on another card may concern a different subject; check the card before counting it.
+             * @default null
+             */
+            on_claim_card?: boolean | null;
+            /**
              * Page Id
              * Format: uuid
              * @description The card's id: pass it as `page` to a Knowledge read (`cat`, `sources`).
@@ -11901,7 +11944,7 @@ export interface components {
             page_type?: string | null;
             /**
              * Quote
-             * @description `mode: "evidence"` only: one sentence copied from the source. Empty when `quote_verified` is false.
+             * @description `mode: "evidence"`: one sentence copied from the source. Empty when `quote_verified` is false. `mode: "challenge"`: the sentence of the row or of its cited passage that shows the stance, present only when it occurs there.
              * @default null
              */
             quote?: string | null;
@@ -11913,7 +11956,7 @@ export interface components {
             quote_verified?: boolean | null;
             /**
              * Source Name
-             * @description `mode: "evidence"` only: the source document that was read.
+             * @description `mode: "evidence"`: the source document that was read. `mode: "challenge"`: the source the row cites, when the card records one.
              * @default null
              */
             source_name?: string | null;
@@ -11924,10 +11967,22 @@ export interface components {
              */
             sources?: string[] | null;
             /**
+             * Stance
+             * @description `mode: "challenge"` only: `for` when the row states the claim, `against` when it gives a different value for the same attribute of the same subject.
+             * @default null
+             */
+            stance?: string | null;
+            /**
              * Title
              * @description The Knowledge card's title.
              */
             title: string;
+            /**
+             * Value
+             * @description `mode: "challenge"` only: the Facts row's value.
+             * @default null
+             */
+            value?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -12014,6 +12069,12 @@ export interface components {
              * @default null
              */
             confidence?: string | null;
+            /**
+             * Contradiction Flags
+             * @description Present for `mode: "challenge"` when the claim's card has open contradiction flags the caller may see: each as it was filed.
+             * @default null
+             */
+            contradiction_flags?: components["schemas"]["ResearchContradictionFlag"][] | null;
             /**
              * Cost Usd
              * @description What the research cost to run, in US dollars.
@@ -19947,10 +20008,10 @@ export interface operations {
                     /** @description With `mode`: what you already have, so the call returns only what you have not seen. Send the titles or page ids of the cards you cited and the file names of your sources. A card named here, or resting on a source named here, is left out of the rows and counted in `checked`. Names are matched exactly, ignoring case. Refused with `have_needs_mode` when sent without `mode`. */
                     have?: string[];
                     /**
-                     * @description One call that does the search work for a question whose answer is a list of items: it runs many narrow searches over Knowledge, follows links from the entities the question names, and screens every candidate card against the question. `list` returns the cards that could fit as rows, within about 75 seconds, with no source read. `evidence` also reads each kept card's source document and returns one row per source that fits, with what it says and a sentence quoted from it (up to 150 seconds). The rows are in `evidence` and as a table in the answer; `checked` and `not_checked` say what was covered, and the list may be incomplete. Not together with `quick`. Available when enabled for the organization; otherwise the request is refused with `mode_unavailable`.
+                     * @description One call that does the search work for a question whose answer is a list of items: it runs many narrow searches over Knowledge, follows links from the entities the question names, and screens every candidate card against the question. `list` returns the cards that could fit as rows, within about 75 seconds, with no source read. `evidence` also reads each kept card's source document and returns one row per source that fits, with what it says and a sentence quoted from it (up to 150 seconds). The rows are in `evidence` and as a table in the answer; `checked` and `not_checked` say what was covered, and the list may be incomplete. `challenge` checks a claim: send the claim as `query` (name its card by title and state the value as the card writes it) and it returns the Facts rows that state the claim and the ones that state otherwise, newest first, with any open contradiction flag on the claim's card, within about 30 seconds; it lists both sides and does not decide between them. Not together with `quick`. Each mode is available when enabled for the organization; otherwise the request is refused with `mode_unavailable`.
                      * @enum {string}
                      */
-                    mode?: "list" | "evidence";
+                    mode?: "list" | "evidence" | "challenge";
                     /** @description Research one project. A project-restricted credential must pass one of its projects. Omitted, research covers every project you can see and your connected integrations. */
                     project_id?: string | null;
                     /** @description The question to answer. */

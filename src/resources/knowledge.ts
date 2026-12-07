@@ -249,10 +249,12 @@ export interface ResearchOptions {
    * fit, as rows, with no source read. `"evidence"` reads each kept card's
    * source and returns one row per source that fits, with what it says and a
    * quote checked against its text. Rows are in `evidence`; a row whose card
-   * holds values a source disputes names them in `disputed`. Where modes are
-   * not switched on the engine answers 422 `mode_unavailable`.
+   * holds values a source disputes names them in `disputed`. `"challenge"`
+   * tests one claim: `query` is the claim, and the rows are the Facts rows for
+   * and against it, each with a `stance` (`have` is not accepted). Where a
+   * mode is not switched on the engine answers 422 `mode_unavailable`.
    */
-  mode?: "list" | "evidence";
+  mode?: "list" | "evidence" | "challenge";
   /**
    * With `mode` only: the card titles, card ids or source file names you
    * already hold. Rows for those are left out, so asking again with what you
