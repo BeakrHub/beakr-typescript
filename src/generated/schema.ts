@@ -11935,7 +11935,7 @@ export interface components {
         ResearchEvidenceRowFlag: {
             /**
              * Kind
-             * @description What kind of flag: `contradiction` (sources disagree), `unverifiable` (a claim could not be confirmed), `likely_error` (a value looks wrong), `ambiguity` (unclear what is meant or whose record it is), `review` for an older flag that names no kind, or another kind Knowledge has since added.
+             * @description What kind of flag: `contradiction` (sources disagree), `unverifiable` (a claim could not be confirmed), `likely_error` (a value looks wrong), `ambiguity` (unclear what is meant or whose record it is), `notable` (a result worth a second look; asks for no decision), `review` for an older flag that names no kind, or another kind Knowledge has since added.
              */
             kind: string;
             /**
@@ -15189,7 +15189,7 @@ export interface components {
             is_stale: boolean;
             /**
              * Kind
-             * @description The category the flag was raised with: contradiction, unverifiable, likely_error or ambiguity; null on older flags.
+             * @description The category the flag was raised with: contradiction, unverifiable, likely_error or ambiguity, or notable (a result worth a second look that asks for no decision); null on older flags.
              * @default null
              */
             kind?: string | null;
