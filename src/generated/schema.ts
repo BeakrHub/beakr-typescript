@@ -20010,7 +20010,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
+                "application/json": ({
                     /** @description With `mode`: what you already have, so the call returns only what you have not seen. Send the titles or page ids of the cards you cited and the file names of your sources. A card named here, or resting on a source named here, is left out of the rows and counted in `checked`. Names are matched exactly, ignoring case. Refused with `have_needs_mode` when sent without `mode`. */
                     have?: string[];
                     /**
@@ -20018,18 +20018,25 @@ export interface operations {
                      * @enum {string}
                      */
                     mode?: "list" | "evidence" | "challenge";
+                    /** @description With `research_set_id` and `mode` "list": the first kept card to return, as the previous call's `next` names it. */
+                    offset?: number;
                     /** @description Research one project. A project-restricted credential must pass one of its projects. Omitted, research covers every project you can see and your connected integrations. */
                     project_id?: string | null;
-                    /** @description The question to answer. */
-                    query: string;
+                    /** @description The question to answer. Required, unless `research_set_id` continues an earlier call, which asks that call's question. */
+                    query?: string;
                     /**
                      * @description Answer within 15 seconds from one search of Knowledge and uploaded documents, with a short cited answer. Connected services are not searched. The response's engine is quick, and stopped_early is true when the answer is the cited results without a written summary.
                      * @default false
                      */
                     quick?: boolean;
+                    /**
+                     * Format: uuid
+                     * @description With `mode` "list" or "evidence": the `research_set_id` an earlier list or evidence call returned. The call continues from that set's question, plan and kept cards without searching again (`query` may be left out): "list" returns the kept cards from `offset`, "evidence" checks the sources of the kept cards not checked yet. Sets are kept 24 hours; 404 `research_set_not_found` when you hold no such set.
+                     */
+                    research_set_id?: string;
                 } & {
                     [key: string]: unknown;
-                };
+                }) | unknown | unknown;
             };
         };
         responses: {
