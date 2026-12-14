@@ -217,6 +217,31 @@ describe("uploads", () => {
     expect(calls[5]!.body).toEqual({ authored_by: [] });
   });
 
+  it("sends originUrl and originTitle on completion, not on start (R3)", async () => {
+    const { fetch, calls } = mockFetch([
+      json(session({ part_count: 1, part_size: 25 }), 201),
+      json(session({ part_count: 1, part_size: 25 })),
+      presigned([1]),
+      etag(1),
+      json({ upload: session({ status: "completed" }), artifact: { id: "a1", version_id: "v1", job_id: "j1" }, job_id: "j1", status_url: "/v1/jobs/j1" }),
+      json({ upload: session(), artifact: { id: "a1", version_id: "v1" }, job_id: "j1", status_url: "/v1/jobs/j1" }),
+    ]);
+    const { beakr } = client(fetch);
+    await beakr.uploads.upload(new Uint8Array(25), {
+      projectId: "p1",
+      path: "rows/batch-42.json",
+      originUrl: "https://lims.example.com/batches/42",
+      originTitle: "Batch 42",
+    });
+    const start = calls[0]!.body as Record<string, unknown>;
+    expect(start).not.toHaveProperty("origin_url");
+    const complete = calls[4]!.body as Record<string, unknown>;
+    expect(complete.origin_url).toBe("https://lims.example.com/batches/42");
+    expect(complete.origin_title).toBe("Batch 42");
+    await beakr.uploads.complete("u1", { originUrl: "https://lims.example.com/batches/43" });
+    expect(calls[5]!.body).toEqual({ origin_url: "https://lims.example.com/batches/43" });
+  });
+
   it("leaves them out when unset, so the server's default applies", async () => {
     const { fetch, calls } = mockFetch([
       json(session({ part_count: 1, part_size: 25 })),
