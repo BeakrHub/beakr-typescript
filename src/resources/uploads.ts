@@ -147,6 +147,17 @@ export interface UploadFileOptions {
    * Sent on completion.
    */
   authoredAt?: string;
+  /**
+   * The record this file was made from, in the system it lives in: an http or
+   * https link (at most 2,048 characters, no user name or password). The
+   * version keeps it, the file answers `origin_url`, and every citation of the
+   * file links that record as well as the uploaded copy. A later version
+   * uploaded without one keeps the file's. Beakr never fetches it. Sent on
+   * completion.
+   */
+  originUrl?: string;
+  /** The original record's short name there (`Batch 42`), shown as the link's text. Needs `originUrl`. */
+  originTitle?: string;
   partSize?: number;
   signal?: AbortSignal;
 }
@@ -197,6 +208,8 @@ export class Uploads extends Resource {
       | "versionOf"
       | "authoredBy"
       | "authoredAt"
+      | "originUrl"
+      | "originTitle"
     > & {
       contentLength: number;
       contentHash?: string;
@@ -255,6 +268,9 @@ export class Uploads extends Resource {
       /** Who wrote the file and when (`UploadFileOptions.authoredBy`/`authoredAt`). */
       authoredBy?: string | string[];
       authoredAt?: string;
+      /** The record it was made from (`UploadFileOptions.originUrl`/`originTitle`). */
+      originUrl?: string;
+      originTitle?: string;
     } = {},
   ): Promise<UploadComplete> {
     return this.transport.request({
@@ -271,6 +287,8 @@ export class Uploads extends Resource {
         artifact_id: options.artifactId,
         authored_by: options.authoredBy,
         authored_at: options.authoredAt,
+        origin_url: options.originUrl,
+        origin_title: options.originTitle,
       }),
       idempotent: true,
     });
@@ -467,6 +485,8 @@ export class Uploads extends Resource {
       | "versionOf"
       | "authoredBy"
       | "authoredAt"
+      | "originUrl"
+      | "originTitle"
       | "signal"
     > = {},
   ): Promise<UploadComplete> {
@@ -487,6 +507,8 @@ export class Uploads extends Resource {
       | "versionOf"
       | "authoredBy"
       | "authoredAt"
+      | "originUrl"
+      | "originTitle"
       | "signal"
     > & {
       path?: string;
@@ -529,6 +551,8 @@ export class Uploads extends Resource {
         artifactId: options.versionOf,
         authoredBy: options.authoredBy,
         authoredAt: options.authoredAt,
+        originUrl: options.originUrl,
+        originTitle: options.originTitle,
       });
     } catch (error) {
       if (resumable(error)) throw new UploadInterruptedError(uploadId, error);

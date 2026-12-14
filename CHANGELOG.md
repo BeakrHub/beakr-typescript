@@ -7,6 +7,20 @@ Each release lists the public API changes it supports, taken from the API change
 
 ### Changes
 
+- An upload can link the record it was made from in another system.
+  `POST /v1/uploads/{upload_id}/complete` and each `files[]` item of
+  `POST /v1/bulk/complete` take `origin_url` (an http or https link, at most
+  2,048 characters, with no user name or password) and `origin_title` (the
+  record's short name, at most 300 characters; needs `origin_url`). The
+  version the upload lands on keeps them, and the file keeps the latest one
+  stated: `ArtifactOut`, `CreatedArtifactOut` and `ArtifactVersionOut` return
+  `origin_url` and `origin_title`. A version uploaded without them keeps the
+  file's. `GET /v1/artifacts/{artifact_id}/versions` reports each version's
+  own. Every citation of such a file carries `origin_record`
+  (`SourceOriginRecord`:
+  `url`, `title`) on its source record, so a reader can open the original
+  record as well as the uploaded copy. The link is stored as given and never
+  fetched.
 - `GET /v1/usage` is documented: usage by person, project, model, day and key.
   `group_by` takes several dimensions, comma-separated (`user,project,day`).
   Each row holds `active_users`; `reads` (`searches`, `page_views`,
@@ -112,6 +126,13 @@ Each release lists the public API changes it supports, taken from the API change
   in `proposal_ids` asks about them whatever the judgment would say, and
   `max_questions` still caps the questions. Clients that ignore the new fields
   are unaffected.
+
+### Client changes
+
+- `uploads.upload`, `uploads.resume` and `uploads.complete` take `originUrl`
+  and `originTitle`; each entry of `uploads.uploadMany` and `uploadFolder`
+  takes its own. `publicSource` keeps a citation's `origin_record` (`url`,
+  `title`) only when its link is http or https (`SourceOriginRecord`).
 
 ## @beakr/sdk 0.9.0 (2026-12-06)
 

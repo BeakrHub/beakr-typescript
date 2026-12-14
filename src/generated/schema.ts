@@ -214,7 +214,7 @@ export interface paths {
         };
         /**
          * List a file's versions
-         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, and whether it is marked as an agent's work (`written_by_agent`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
+         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, whether it is marked as an agent's work (`written_by_agent`), and the record its upload linked it to (`origin_url`, `origin_title`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
          */
         get: operations["list_artifact_versions_route_v1_artifacts__artifact_id__versions_get"];
         put?: never;
@@ -3269,7 +3269,9 @@ export interface paths {
          *     cannot change answers ``403 file_not_writable``; either way nothing is created
          *     and the upload stays open to complete again. ``artifact_id`` instead names
          *     the file to add the upload to as a new version. ``written_by_agent`` marks
-         *     the upload as an agent's work. Answers with the file's indexing job.
+         *     the upload as an agent's work. ``origin_url`` (and ``origin_title``) link the
+         *     record the file was made from in another system; its citations link it too.
+         *     Answers with the file's indexing job.
          */
         post: operations["complete_upload_v1_uploads__upload_id__complete_post"];
         delete?: never;
@@ -3947,6 +3949,16 @@ export interface components {
              */
             org_id: string;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
+            /**
              * Owner Name
              * @description Name of the person who owns it.
              */
@@ -4115,6 +4127,8 @@ export interface components {
          *       "metadata": {},
          *       "mime_type": "application/pdf",
          *       "org_id": "4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31",
+         *       "origin_title": null,
+         *       "origin_url": null,
          *       "owner_name": "Dana Reyes",
          *       "owner_user_id": "8f2c6a1e-5b3d-4e7f-a9c0-1d2e3f4a5b6c",
          *       "saved_to_files": true,
@@ -4334,6 +4348,16 @@ export interface components {
              * @example 4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31
              */
             org_id: string;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
             /**
              * Owner Name
              * @description Display name of the owner.
@@ -4573,6 +4597,16 @@ export interface components {
              */
             mime_type?: string | null;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this version was made from, as its upload stated it (`origin_url`); null when that upload stated none (its citations then link the file's).
+             */
+            origin_url?: string | null;
+            /**
              * Size Bytes
              * @description The version's size in bytes
              */
@@ -4771,6 +4805,16 @@ export interface components {
              * @description This file's `on_existing`. Omit to follow the request's.
              */
             on_existing?: ("version" | "new") | null;
+            /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's.
+             */
+            origin_url?: string | null;
             /**
              * Path
              * @description Same path as in prepare request
@@ -5991,6 +6035,16 @@ export interface components {
              * @example a8c3d1e7-2f6b-4c59-8e0a-1b4d7f9c2e63
              */
             job_id?: string | null;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            origin_url?: string | null;
             /**
              * Path
              * @description Path where it lives.
@@ -13732,6 +13786,26 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * SourceOriginRecord
+         * @description The record a cited file was made from, as its upload stated it (`origin_url`).
+         */
+        SourceOriginRecord: {
+            /**
+             * Title
+             * @description The record's short name there, when given.
+             * @default null
+             */
+            title?: string | null;
+            /**
+             * Url
+             * @description An http or https link to the original record in the system it lives in. Stored as the upload gave it; Beakr never fetches it.
+             * @default null
+             */
+            url?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * SourceReadIn
          * @description One thing the session read: a Knowledge page (with the revision read), a
          *     document (with the stored version read), or a source from a Knowledge read by
@@ -13910,6 +13984,11 @@ export interface components {
              * @default null
              */
             name?: string | null;
+            /**
+             * @description On a citation of an uploaded file whose upload stated `origin_url`: the record the file was made from, in the system it lives in, to link beside the file.
+             * @default null
+             */
+            origin_record?: components["schemas"]["SourceOriginRecord"] | null;
             /**
              * Provider
              * @description Where the source lives: a connected service (`gdrive`, `dropbox`, `slack` ...) or `upload` for a file Beakr holds itself.
@@ -14806,6 +14885,8 @@ export interface components {
          * @example {
          *       "artifact_type": "protocol",
          *       "on_existing": "version",
+         *       "origin_title": "Protocol P-42",
+         *       "origin_url": "https://lims.example.com/protocols/P-42",
          *       "title": "protocol.pdf",
          *       "written_by_agent": false
          *     }
@@ -14845,6 +14926,16 @@ export interface components {
              */
             on_existing?: "version" | "new";
             /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's.
+             */
+            origin_url?: string | null;
+            /**
              * Parts
              * @description The parts.
              */
@@ -14874,6 +14965,8 @@ export interface components {
          *         "id": "3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40",
          *         "ingest_to_wiki": true,
          *         "job_id": "a8c3d1e7-2f6b-4c59-8e0a-1b4d7f9c2e63",
+         *         "origin_title": "Protocol P-42",
+         *         "origin_url": "https://lims.example.com/protocols/P-42",
          *         "path": "protocol.pdf",
          *         "title": "protocol.pdf",
          *         "version_id": "c1a7e5d2-4b9f-4f38-a612-7d0e9b3c5f81"

@@ -111,6 +111,28 @@ describe("uploads.uploadMany (/v1/bulk)", () => {
     ]);
   });
 
+  it("sends each file's own original record (R3)", async () => {
+    const { fetch, calls } = mockFetch([prepared(["a.md", "b.md"]), stored(), stored(), completion()]);
+    const { beakr } = client(fetch);
+    await beakr.uploads.uploadMany(
+      [
+        {
+          path: "a.md",
+          data: bytes("a"),
+          originUrl: "https://lims.example.com/batches/42",
+          originTitle: "Batch 42",
+        },
+        { path: "b.md", data: bytes("b") },
+      ],
+      { projectId: "p1" },
+    );
+    const files = (calls[3]!.body as { files: Record<string, unknown>[] }).files;
+    expect(files.map((f) => [f.path, f.origin_url, f.origin_title])).toEqual([
+      ["a.md", "https://lims.example.com/batches/42", "Batch 42"],
+      ["b.md", undefined, undefined],
+    ]);
+  });
+
   it("reads files and directories from disk and can wait for indexing", async () => {
     root = await mkdtemp(join(tmpdir(), "beakr-batch-"));
     await mkdir(join(root, "docs", "deep"), { recursive: true });
