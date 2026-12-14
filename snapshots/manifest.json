@@ -2,7 +2,7 @@
   "sources": {
     "beakr-engine": {
       "repository": "BeakrHub/beakr-engine",
-      "commit": "180b72fb9c9897c1616bd6cd1586fd549d525b94",
+      "commit": "b058428f38d2eb1b970ee42857ae6e40ef49db0b",
       "uncommitted_changes": false,
       "files": {
         "docs/api/CHANGELOG.md": "sha256:bca80475ca6320991a5d1dbd88bfccbb9bd0dbc714917f94a22723bcb65a0fb1",
@@ -14,7 +14,7 @@
     },
     "beakr-python": {
       "repository": "BeakrHub/beakr-python",
-      "commit": "b339e4ccb9a3451cafe2509b261be474eebe3fe5",
+      "commit": "7cf93acff2674f1c3e4de0723477a48f0efc1277",
       "uncommitted_changes": false,
       "files": {
         "scripts/contract_compat.py": "sha256:b88c070a1f2a77e16caf64a7c693e1c63e526e7948e119e5a5388704397b14bb",
