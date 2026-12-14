@@ -135,6 +135,9 @@ export async function uploadBatch(
       ...cleanBody({
         authored_by: f.entry.authoredBy ?? options.authoredBy,
         authored_at: f.entry.authoredAt ?? options.authoredAt,
+        // Each file's own original record: an ETL job names one per row.
+        origin_url: f.entry.originUrl,
+        origin_title: f.entry.originTitle,
       }),
     });
   }

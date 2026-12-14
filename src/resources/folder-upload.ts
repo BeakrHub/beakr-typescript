@@ -58,6 +58,9 @@ export interface FolderEntry {
   /** Who wrote this file and when, over the batch's or folder's own (`UploadFileOptions`). */
   authoredBy?: string | string[];
   authoredAt?: string;
+  /** The record this file was made from (`UploadFileOptions.originUrl`/`originTitle`). */
+  originUrl?: string;
+  originTitle?: string;
 }
 
 /**
@@ -308,6 +311,8 @@ export async function uploadEntries(
         writtenByAgent: options.writtenByAgent,
         authoredBy: entry.authoredBy ?? options.authoredBy,
         authoredAt: entry.authoredAt ?? options.authoredAt,
+        originUrl: entry.originUrl,
+        originTitle: entry.originTitle,
         signal: options.signal,
       });
     } catch (error) {

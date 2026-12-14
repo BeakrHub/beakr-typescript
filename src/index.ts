@@ -109,6 +109,7 @@ export {
   type SourceExcerpt,
   type SourceFiledBy,
   type SourceLocation,
+  type SourceOriginRecord,
   type SourceRecord,
   type SourceSection,
   type SourceStatus,

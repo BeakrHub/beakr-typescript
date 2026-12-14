@@ -214,7 +214,7 @@ export interface paths {
         };
         /**
          * List a file's versions
-         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, and whether it is marked as an agent's work (`written_by_agent`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
+         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, whether it is marked as an agent's work (`written_by_agent`), and the record its upload linked it to (`origin_url`, `origin_title`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
          */
         get: operations["list_artifact_versions_route_v1_artifacts__artifact_id__versions_get"];
         put?: never;
@@ -753,8 +753,18 @@ export interface paths {
          *
          *     Give what to find out (`goal`, `questions`, or both); get back a `url` anyone
          *     can open to take the interview, in the browser, by voice or text, with no
-         *     Beakr account. Beakr does not send it: deliver it however you like. The
-         *     `recipient` is a label shown beside the link in Beakr, nothing more.
+         *     Beakr account. Beakr does not email it: deliver it however you like. For
+         *     someone who is not a member, the `recipient` is a label shown beside the
+         *     link in Beakr.
+         *
+         *     A link to a member of your organization (`recipient.user_id`, or
+         *     `recipient.email` as their login email) is tied to them by default: it opens
+         *     only for them, once they sign in to Beakr, they get a Beakr notification
+         *     with it, and the interview and its answers are recorded as theirs, by
+         *     account (`taken_by` on the result). `recipient.members_only: false` keeps a
+         *     link anyone holding it can open; `true` requires a member, and a person who
+         *     is not an active member is then refused (404 `member_not_found`) with
+         *     nothing saved.
          *
          *     The interview and link are the same ones the app makes: follow progress and
          *     read the answers with `GET /v1/interview/sendables/links/{link_id}/result`,
@@ -840,7 +850,7 @@ export interface paths {
         };
         /**
          * Get an interview link's result
-         * @description The state of one link's interview (`status`, `completed_at`, `expires_at`), the questions and answers so far (`transcript`), and, once the respondent finishes, its `summary` and `write_up`, plus any files they sent back (`uploads`). Poll it until `status` is `completed`. The answers reach a project's Knowledge only when you send the finished interview there with `POST /v1/interview/sendables/links/{link_id}/knowledge`; `knowledge` lists where it was sent and how each ingest is going. Nothing is proposed or written to Knowledge on its own.
+         * @description The state of one link's interview (`status`, `completed_at`, `expires_at`), the questions and answers so far (`transcript`), and, once the respondent finishes, its `summary` and `write_up`, plus any files they sent back (`uploads`). On a members-only link, `taken_by` names the member who signed in and took it. Poll it until `status` is `completed`. The answers reach a project's Knowledge only when you send the finished interview there with `POST /v1/interview/sendables/links/{link_id}/knowledge`; `knowledge` lists where it was sent and how each ingest is going. Nothing is proposed or written to Knowledge on its own.
          */
         get: operations["link_result_v1_interview_sendables_links__link_id__result_get"];
         put?: never;
@@ -882,7 +892,7 @@ export interface paths {
         put?: never;
         /**
          * Add a link to an interview
-         * @description Create an interview link. Create a link that lets one respondent take the interview, optionally with a password and an expiry. The link `token` and `path` are shown once; a replay of this request omits them.
+         * @description Create an interview link. Create a link that lets one respondent take the interview, optionally with a password and an expiry. Anyone holding the link can open it, unless you name `members`: then it opens only for one of those members of your organization, signed in to Beakr as themself, and its interview and answers are recorded as theirs (`taken_by` on the result). A member who is not an active member of the organization answers 404 `member_not_found`. The link `token` and `path` are shown once; a replay of this request omits them.
          */
         post: operations["create_link_v1_interview_sendables__sendable_id__links_post"];
         delete?: never;
@@ -2619,9 +2629,20 @@ export interface paths {
          *     With a `participant` (a member's `user_id`, or a name and/or email), the
          *     interview also gets that person's link, made exactly as
          *     `POST /v1/interview/sendables/{sendable_id}/links` makes it: Beakr sends
-         *     nothing, and `link_url` (shown once) is for you to deliver. So one call goes
-         *     from open flags to a link, for example from a scheduled job with an API key.
-         *     Without one, it is a draft: a person edits it (`edit_url`) and sends it.
+         *     nothing outside Beakr, and `link_url` (shown once) is for you to deliver.
+         *     So one call goes from open flags to a link, for example from a scheduled
+         *     job with an API key. Without one, it is a draft: a person edits it
+         *     (`edit_url`) and sends it.
+         *
+         *     A participant who is an active member of your organization other than you
+         *     (`user_id`, or an `email` that is a member's login email) gets a link that
+         *     is theirs: it opens only for them, signed in to Beakr, they get a Beakr
+         *     notification with it, and their answers are recorded on the flags as
+         *     theirs, by account (`answered_by` names them, `answered_by_user_id` is
+         *     their user id, `answered_by_verified` is true). `participant.members_only:
+         *     false` keeps a link anyone holding it can open; `true` requires a member.
+         *     Anyone else's link opens for whoever holds it, and the name and email are
+         *     recorded as given (`answered_by_verified` false).
          *
          *     Each flag records the question that asks about it. When a link of this
          *     interview finishes, Beakr attaches each answer to its flag
@@ -3652,7 +3673,9 @@ export interface paths {
          *     cannot change answers ``403 file_not_writable``; either way nothing is created
          *     and the upload stays open to complete again. ``artifact_id`` instead names
          *     the file to add the upload to as a new version. ``written_by_agent`` marks
-         *     the upload as an agent's work. Answers with the file's indexing job.
+         *     the upload as an agent's work. ``origin_url`` (and ``origin_title``) link the
+         *     record the file was made from in another system; its citations link it too.
+         *     Answers with the file's indexing job.
          */
         post: operations["complete_upload_v1_uploads__upload_id__complete_post"];
         delete?: never;
@@ -4325,6 +4348,16 @@ export interface components {
              */
             org_id: string;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
+            /**
              * Owner Name
              * @description Name of the person who owns it.
              */
@@ -4493,6 +4526,8 @@ export interface components {
          *       "metadata": {},
          *       "mime_type": "application/pdf",
          *       "org_id": "4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31",
+         *       "origin_title": null,
+         *       "origin_url": null,
          *       "owner_name": "Dana Reyes",
          *       "owner_user_id": "8f2c6a1e-5b3d-4e7f-a9c0-1d2e3f4a5b6c",
          *       "saved_to_files": true,
@@ -4707,6 +4742,16 @@ export interface components {
              * @example 4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31
              */
             org_id: string;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
             /**
              * Owner Name
              * @description Display name of the owner.
@@ -4945,6 +4990,16 @@ export interface components {
              * @description The version's MIME type
              */
             mime_type?: string | null;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this version was made from, as its upload stated it (`origin_url`); null when that upload stated none (its citations then link the file's).
+             */
+            origin_url?: string | null;
             /**
              * Size Bytes
              * @description The version's size in bytes
@@ -5196,6 +5251,16 @@ export interface components {
              * @description This file's `on_existing`. Omit to follow the request's.
              */
             on_existing?: ("version" | "new") | null;
+            /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's. Knowledge compiled before the link was stated (an upload whose bytes the file already has is not compiled again) carries it from the file's next compile.
+             */
+            origin_url?: string | null;
             /**
              * Path
              * @description Same path as in prepare request
@@ -6416,6 +6481,16 @@ export interface components {
              * @example a8c3d1e7-2f6b-4c59-8e0a-1b4d7f9c2e63
              */
             job_id?: string | null;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            origin_url?: string | null;
             /**
              * Path
              * @description Path where it lives.
@@ -8598,6 +8673,12 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members Only
+             * @description The link opens only for the recipient, signed in to Beakr.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Result Url
              * @description The URL of this link's result (`GET`, with the same credential).
              */
@@ -8616,7 +8697,7 @@ export interface components {
             sendable_id: string;
             /**
              * Url
-             * @description The link to give the participant. Anyone holding it can take the interview, so treat it as a secret. Shown on the first response only; absent from an idempotent replay.
+             * @description The link to give the participant. Anyone holding it can take the interview (a members-only link opens only for its member, signed in), so treat it as a secret. Shown on the first response only; absent from an idempotent replay.
              */
             url?: string | null;
         };
@@ -8645,6 +8726,12 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members Only
+             * @description The link opens only for the participant, signed in to Beakr (`participant.members_only`).
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Result Url
              * @description Where to read the interview's progress and answers (the link result route).
              */
@@ -8652,20 +8739,30 @@ export interface components {
         };
         /**
          * InterviewLinkRecipient
-         * @description Who the link is for. A label only: Beakr never contacts them.
+         * @description Who the link is for; a member's link opens only for them. Beakr never emails them.
          */
         InterviewLinkRecipient: {
             /**
              * Email
-             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it and never matches it to an account.
+             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it. When it is a member's login email, the link is tied to them (`members_only`).
              * @example dana@example.com
              */
             email?: string | null;
+            /**
+             * Members Only
+             * @description Who the link opens for. Omitted (the default): when the recipient is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and its answers are recorded as theirs. Anyone else gets a link anyone holding it can open, with the name and email recorded as stated. `true`: the recipient must be a member. `false`: a link anyone holding it can open, whoever the recipient is.
+             */
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr. Never contacted.
              */
             name?: string | null;
+            /**
+             * User Id
+             * @description A member of your organization (user id); their name and email label the link.
+             */
+            user_id?: string | null;
         };
         /** JobError */
         JobError: {
@@ -9975,6 +10072,46 @@ export interface components {
             status: string;
         };
         /**
+         * LinkMemberIn
+         * @description A member of your organization a members-only link opens for: a user id or an email.
+         */
+        LinkMemberIn: {
+            /**
+             * Email
+             * @description The member's login email; it must be an active member's.
+             * @example dana@example.com
+             */
+            email?: string | null;
+            /**
+             * User Id
+             * @description The member's user id.
+             */
+            user_id?: string | null;
+        };
+        /**
+         * LinkMemberOut
+         * @description A member of the organization, as a members-only link names or records them.
+         */
+        LinkMemberOut: {
+            /**
+             * Email
+             * @description The member's login email.
+             * @example dana@example.com
+             */
+            email?: string | null;
+            /**
+             * Name
+             * @description The member's name in Beakr.
+             */
+            name?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description The member's user id.
+             */
+            user_id: string;
+        };
+        /**
          * LinkResultOut
          * @description Where one link's interview is, and everything it produced so far.
          * @example {
@@ -10023,6 +10160,17 @@ export interface components {
              */
             link_id?: string | null;
             /**
+             * Members
+             * @description The members a members-only link opens for.
+             */
+            members?: components["schemas"]["LinkMemberOut"][];
+            /**
+             * Members Only
+             * @description The link opens only for the members in `members`, signed in to Beakr. False: anyone holding it can open it.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Status
              * @description `not_started`, `in_progress`, `completed`, `revoked` or `expired`. A completed interview stays `completed` after its link expires or is revoked.
              */
@@ -10034,6 +10182,8 @@ export interface components {
             summary: {
                 [key: string]: unknown;
             } | null;
+            /** @description Who took the interview: the member who signed in to a members-only link. Its transcript, write-up and the answers it lands on review flags are recorded as theirs. Null on an open link, whose participant Beakr does not know, or before a member opens it. */
+            taken_by?: components["schemas"]["LinkMemberOut"] | null;
             /**
              * Transcript
              * @description The questions asked and the answers given, in order. Grows while in progress.
@@ -11232,6 +11382,11 @@ export interface components {
              * @example dana@example.com
              */
             email?: string | null;
+            /**
+             * Members Only
+             * @description Who the participant's link opens for. Omitted (the default): when the participant is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and the answers it lands on the flags are recorded as theirs (`answered_by_user_id`); anyone else gets a link anyone holding it can open, with the name and email recorded as stated, unverified. `true`: the participant must be a member. `false`: a link anyone holding it can open, whoever the participant is.
+             */
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr.
@@ -13807,6 +13962,11 @@ export interface components {
              */
             label?: string | null;
             /**
+             * Members
+             * @description Make the link members-only: it opens only for one of these members of your organization (each a `user_id`, or an `email` that is a member's login email), signed in to Beakr as themself, and never for anyone else holding it. The first of them to open it takes it, and its interview and answers are recorded as theirs (`taken_by`). Up to 20. Omitted: anyone holding the link can open it, and `label` is only a label.
+             */
+            members?: components["schemas"]["LinkMemberIn"][];
+            /**
              * Password
              * @description Password the participant must enter (at least 8 characters).
              */
@@ -13867,6 +14027,17 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members
+             * @description The members a members-only link opens for.
+             */
+            members?: components["schemas"]["LinkMemberOut"][];
+            /**
+             * Members Only
+             * @description The link opens only for the members in `members`, signed in to Beakr. False: anyone holding it can open it, and `label` is only a label.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Recipient Email
              * @description Email address the link was sent to, if it was sent.
              */
@@ -13881,6 +14052,8 @@ export interface components {
              * @description Current status of the sendable link.
              */
             status: string;
+            /** @description The member who signed in and took a members-only link: its interview and answers are recorded as theirs. Null on an open link, or until one of its members opens it. */
+            taken_by?: components["schemas"]["LinkMemberOut"] | null;
         };
         /** ServiceAccountIn */
         ServiceAccountIn: {
@@ -15052,6 +15225,26 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * SourceOriginRecord
+         * @description The record a cited file was made from, as its upload stated it (`origin_url`).
+         */
+        SourceOriginRecord: {
+            /**
+             * Title
+             * @description The record's short name there, when given.
+             * @default null
+             */
+            title?: string | null;
+            /**
+             * Url
+             * @description An http or https link to the original record in the system it lives in. Stored as the upload gave it; Beakr never fetches it.
+             * @default null
+             */
+            url?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * SourceReadIn
          * @description One thing the session read: a Knowledge page (with the revision read), a
          *     document (with the stored version read), or a source from a Knowledge read by
@@ -15230,6 +15423,11 @@ export interface components {
              * @default null
              */
             name?: string | null;
+            /**
+             * @description On a citation of an uploaded file whose upload stated `origin_url`: the record the file was made from, in the system it lives in, to link beside the file.
+             * @default null
+             */
+            origin_record?: components["schemas"]["SourceOriginRecord"] | null;
             /**
              * Provider
              * @description Where the source lives: a connected service (`gdrive`, `dropbox`, `slack` ...) or `upload` for a file Beakr holds itself.
@@ -16249,6 +16447,8 @@ export interface components {
          * @example {
          *       "artifact_type": "protocol",
          *       "on_existing": "version",
+         *       "origin_title": "Protocol P-42",
+         *       "origin_url": "https://lims.example.com/protocols/P-42",
          *       "title": "protocol.pdf",
          *       "written_by_agent": false
          *     }
@@ -16288,6 +16488,16 @@ export interface components {
              */
             on_existing?: "version" | "new";
             /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's. Knowledge compiled before the link was stated (an upload whose bytes the file already has is not compiled again) carries it from the file's next compile.
+             */
+            origin_url?: string | null;
+            /**
              * Parts
              * @description The parts.
              */
@@ -16317,6 +16527,8 @@ export interface components {
          *         "id": "3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40",
          *         "ingest_to_wiki": true,
          *         "job_id": "a8c3d1e7-2f6b-4c59-8e0a-1b4d7f9c2e63",
+         *         "origin_title": "Protocol P-42",
+         *         "origin_url": "https://lims.example.com/protocols/P-42",
          *         "path": "protocol.pdf",
          *         "title": "protocol.pdf",
          *         "version_id": "c1a7e5d2-4b9f-4f38-a612-7d0e9b3c5f81"
@@ -16667,7 +16879,7 @@ export interface components {
             research_runs: number;
             /**
              * Searches
-             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query` and `completions` calls, from Ask and from agents.
+             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query`, `find` and `completions` calls, from Ask and from agents.
              */
             searches: number;
         };
@@ -22091,7 +22303,7 @@ export interface operations {
                      * @description The command to run. `help` returns the guidance for every command or action, or for one with `topic`.
                      * @enum {string}
                      */
-                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient";
+                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "find";
                     /** @description rows: cards linked to this page. */
                     connected_to?: string;
                     /** @description For suggest_parent: the draft body of the page you are about to create. Any [[Page Title]] links in it are the strongest evidence of where the page belongs, so pass the draft whenever you have one. */
@@ -22170,8 +22382,12 @@ export interface operations {
                     parent?: string;
                     /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
                     parent_session?: string;
+                    /** @description find: the most facts from one card per need (default 3, at most 12). */
+                    per_card?: number;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
+                    /** @description find: what you need, in plain words, up to 8 needs in one call (or `query` for one). Each is answered on its own. */
+                    queries?: string[];
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
                     query?: string;
                     /** @description rows: attribute, to and query are regexes. */
