@@ -753,15 +753,18 @@ export interface paths {
          *
          *     Give what to find out (`goal`, `questions`, or both); get back a `url` anyone
          *     can open to take the interview, in the browser, by voice or text, with no
-         *     Beakr account. Beakr does not send it: deliver it however you like. The
-         *     `recipient` is a label shown beside the link in Beakr, nothing more.
+         *     Beakr account. Beakr does not email it: deliver it however you like. For
+         *     someone who is not a member, the `recipient` is a label shown beside the
+         *     link in Beakr.
          *
-         *     With `recipient.members_only`, the link opens only for that person, a member
-         *     of your organization (`recipient.user_id`, or `recipient.email` as their login
-         *     email), once they sign in to Beakr; anyone else holding it is refused. The
-         *     interview and its answers are then recorded as theirs, by account
-         *     (`taken_by` on the result). A person who is not an active member is refused
-         *     (404 `member_not_found`) and nothing is saved.
+         *     A link to a member of your organization (`recipient.user_id`, or
+         *     `recipient.email` as their login email) is tied to them by default: it opens
+         *     only for them, once they sign in to Beakr, they get a Beakr notification
+         *     with it, and the interview and its answers are recorded as theirs, by
+         *     account (`taken_by` on the result). `recipient.members_only: false` keeps a
+         *     link anyone holding it can open; `true` requires a member, and a person who
+         *     is not an active member is then refused (404 `member_not_found`) with
+         *     nothing saved.
          *
          *     The interview and link are the same ones the app makes: follow progress and
          *     read the answers with `GET /v1/interview/sendables/links/{link_id}/result`,
@@ -2443,17 +2446,20 @@ export interface paths {
          *     With a `participant` (a member's `user_id`, or a name and/or email), the
          *     interview also gets that person's link, made exactly as
          *     `POST /v1/interview/sendables/{sendable_id}/links` makes it: Beakr sends
-         *     nothing, and `link_url` (shown once) is for you to deliver. So one call goes
-         *     from open flags to a link, for example from a scheduled job with an API key.
-         *     Without one, it is a draft: a person edits it (`edit_url`) and sends it.
+         *     nothing outside Beakr, and `link_url` (shown once) is for you to deliver.
+         *     So one call goes from open flags to a link, for example from a scheduled
+         *     job with an API key. Without one, it is a draft: a person edits it
+         *     (`edit_url`) and sends it.
          *
-         *     With `participant.members_only`, the link opens only for that member (by
-         *     `user_id`, or `email` as their login email), signed in to Beakr as
-         *     themself; anyone else holding it is refused. Their answers are then
-         *     recorded on the flags as theirs, by account (`answered_by` names them and
-         *     `answered_by_user_id` is their user id), not as the link's label. Without
-         *     it, anyone holding the link can take the interview and the name and email
-         *     only label it.
+         *     A participant who is an active member of your organization other than you
+         *     (`user_id`, or an `email` that is a member's login email) gets a link that
+         *     is theirs: it opens only for them, signed in to Beakr, they get a Beakr
+         *     notification with it, and their answers are recorded on the flags as
+         *     theirs, by account (`answered_by` names them, `answered_by_user_id` is
+         *     their user id, `answered_by_verified` is true). `participant.members_only:
+         *     false` keeps a link anyone holding it can open; `true` requires a member.
+         *     Anyone else's link opens for whoever holds it, and the name and email are
+         *     recorded as given (`answered_by_verified` false).
          *
          *     Each flag records the question that asks about it. When a link of this
          *     interview finishes, Beakr attaches each answer to its flag
@@ -8152,21 +8158,20 @@ export interface components {
         };
         /**
          * InterviewLinkRecipient
-         * @description Who the link is for. A label only, unless the link is members-only; Beakr never contacts them.
+         * @description Who the link is for; a member's link opens only for them. Beakr never emails them.
          */
         InterviewLinkRecipient: {
             /**
              * Email
-             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it. It is matched to an account only with `members_only`.
+             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it. When it is a member's login email, the link is tied to them (`members_only`).
              * @example dana@example.com
              */
             email?: string | null;
             /**
              * Members Only
-             * @description Make the link open only for this person, signed in to Beakr as themself; it never opens for anyone else holding it. They must be an active member of your organization, given by `user_id` or by `email` (their login email). The interview and its answers are then recorded as theirs, by account. Off: anyone holding the link can open it, and the name and email are only a label.
-             * @default false
+             * @description Who the link opens for. Omitted (the default): when the recipient is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and its answers are recorded as theirs. Anyone else gets a link anyone holding it can open, with the name and email recorded as stated. `true`: the recipient must be a member. `false`: a link anyone holding it can open, whoever the recipient is.
              */
-            members_only?: boolean;
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr. Never contacted.
@@ -10775,10 +10780,9 @@ export interface components {
             email?: string | null;
             /**
              * Members Only
-             * @description Make the participant's link open only for them, signed in to Beakr as themself; it never opens for anyone else holding it. They must be an active member of your organization, given by `user_id` or by `email` (their login email). The interview and the answers it lands on the flags are then recorded as theirs, by account (`answered_by_user_id` on each answer). Off: anyone holding the link can take the interview, and the name and email only label it.
-             * @default false
+             * @description Who the participant's link opens for. Omitted (the default): when the participant is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and the answers it lands on the flags are recorded as theirs (`answered_by_user_id`); anyone else gets a link anyone holding it can open, with the name and email recorded as stated, unverified. `true`: the participant must be a member. `false`: a link anyone holding it can open, whoever the participant is.
              */
-            members_only?: boolean;
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr.
