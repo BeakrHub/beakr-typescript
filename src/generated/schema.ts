@@ -999,7 +999,7 @@ export interface paths {
         put?: never;
         /**
          * Research a question
-         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
+         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. To check a claim, pass it as `query` with `mode: "challenge"`: the Facts rows that state it and the ones that state otherwise come back as rows. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
          */
         post: operations["research_v1_knowledge_research_post"];
         delete?: never;
@@ -6618,6 +6618,49 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * DashboardSelection
+         * @description The dashboard widgets a person pointed at with "Ask Beakr about this".
+         */
+        DashboardSelection: {
+            /**
+             * Canvas Id
+             * Format: uuid
+             * @description The dashboard canvas the widgets are on.
+             */
+            canvas_id: string;
+            /**
+             * Dashboard
+             * @description The dashboard's title when the widgets were chosen.
+             */
+            dashboard?: string | null;
+            /**
+             * Widgets
+             * @description The widgets, in the order they were chosen (at most 10).
+             */
+            widgets: components["schemas"]["DashboardSelectionWidget"][];
+        };
+        /**
+         * DashboardSelectionWidget
+         * @description One dashboard widget a message points at.
+         */
+        DashboardSelectionWidget: {
+            /**
+             * Title
+             * @description The widget's title when it was chosen.
+             */
+            title?: string | null;
+            /**
+             * Type
+             * @description The widget type when it was chosen, e.g. "chart" or "table".
+             */
+            type?: string | null;
+            /**
+             * Widget Id
+             * @description The widget's id in the dashboard's spec.
+             */
+            widget_id: string;
+        };
         /** DocumentsCoverage */
         DocumentsCoverage: {
             /**
@@ -10134,6 +10177,8 @@ export interface components {
              * @example 2026-10-01T14:32:08Z
              */
             created_at: string;
+            /** @description On a user message sent with dashboard widgets chosen by "Ask Beakr about this": the dashboard and the widgets the message is about. Null otherwise. */
+            dashboard_selection?: components["schemas"]["DashboardSelection"] | null;
             /**
              * Flow Parent Message Id
              * @description Id of the flow parent message.
@@ -12712,6 +12757,162 @@ export interface components {
             truncated_reads: number;
         };
         /**
+         * ResearchContradictionFlag
+         * @description An open contradiction flag on the card a challenged claim is about.
+         */
+        ResearchContradictionFlag: {
+            /**
+             * Page Id
+             * Format: uuid
+             * @description The card's id.
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Reason
+             * @description What the flag says disagrees, as it was filed.
+             */
+            reason: string;
+            /**
+             * Title
+             * @description The flagged Knowledge card's title.
+             */
+            title: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * ResearchEvidenceRow
+         * @description One row of a research ``mode`` result: a Knowledge card and what was found for it.
+         */
+        ResearchEvidenceRow: {
+            /**
+             * Citation Key
+             * @description The key of this row's citation in `sources`: the card itself for a list row, the source document (the passage holding the quote, when it was found) for an evidence row, or the passage the card cites from a connected item when that is what was read.
+             * @default null
+             */
+            citation_key?: string | null;
+            /**
+             * Date
+             * @description `mode: "challenge"` only: the day the row is dated (its When, else the day its source was recorded), as YYYY-MM-DD. Absent for an undated row.
+             * @default null
+             */
+            date?: string | null;
+            /**
+             * Disputed
+             * @description Present only when the card holds Facts values a source disputes: each as `Field: value` (at most four). Read the card to see the disputing source before relying on that value.
+             * @default null
+             */
+            disputed?: string[] | null;
+            /**
+             * Field
+             * @description `mode: "challenge"` only: the Facts row's attribute.
+             * @default null
+             */
+            field?: string | null;
+            /**
+             * Finding
+             * @description `mode: "evidence"` only: what the source says on the point the question asks about.
+             * @default null
+             */
+            finding?: string | null;
+            /**
+             * Fits
+             * @description `mode: "list"`: why the card may fit the question, judged from its title and facts. `mode: "evidence"`: one line describing the item, written from its source.
+             * @default null
+             */
+            fits?: string | null;
+            /**
+             * Flags
+             * @description Present only when the card has open review flags (at most four, oldest first): what Knowledge raised on it for a person. Filter rows on a flag's `kind` to read the result as a view, for example the cards this question reaches that carry a contradiction.
+             * @default null
+             */
+            flags?: components["schemas"]["ResearchEvidenceRowFlag"][] | null;
+            /**
+             * On Claim Card
+             * @description `mode: "challenge"` only: true when the row is on the card the claim is about. A row on another card may concern a different subject; check the card before counting it.
+             * @default null
+             */
+            on_claim_card?: boolean | null;
+            /**
+             * Page Id
+             * Format: uuid
+             * @description The card's id: pass it as `page` to a Knowledge read (`cat`, `sources`).
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Page Type
+             * @description The card's type.
+             * @default null
+             */
+            page_type?: string | null;
+            /**
+             * Quote
+             * @description `mode: "evidence"`: one sentence copied from the source. Empty when `quote_verified` is false. `mode: "challenge"`: the sentence of the row or of its cited passage that shows the stance, present only when it occurs there.
+             * @default null
+             */
+            quote?: string | null;
+            /**
+             * Quote Verified
+             * @description `mode: "evidence"` only: true when `quote` occurs in the source text that was read (compared with whitespace collapsed). False means the sentence the model gave was not found there, so it was dropped; check the source before relying on the row.
+             * @default null
+             */
+            quote_verified?: boolean | null;
+            /**
+             * Source Name
+             * @description `mode: "evidence"`: the source that was read: a document, or a connected item (a Slack channel, a calendar event, meeting notes) of which only the passages the card cites were read; `not_checked` names the rows read that way. `mode: "challenge"`: the source the row cites, when the card records one.
+             * @default null
+             */
+            source_name?: string | null;
+            /**
+             * Sources
+             * @description `mode: "list"` only: the names of the sources the card cites.
+             * @default null
+             */
+            sources?: string[] | null;
+            /**
+             * Stance
+             * @description `mode: "challenge"` only: `for` when the row states the claim, `against` when it gives a different value for the same attribute of the same subject.
+             * @default null
+             */
+            stance?: string | null;
+            /**
+             * Stance From
+             * @description `mode: "challenge"` only, on an `against` row, and absent when the stance comes from reading the row alone. `card_record`: the card records a source contradicting the row that states the claim, and this is the row that source backs; read on its own, the row was not judged to oppose the claim, so it has no `quote`. `reading_and_card_record`: the row was read as opposing the claim and the card records the same dispute.
+             * @default null
+             */
+            stance_from?: string | null;
+            /**
+             * Title
+             * @description The Knowledge card's title.
+             */
+            title: string;
+            /**
+             * Value
+             * @description `mode: "challenge"` only: the Facts row's value.
+             * @default null
+             */
+            value?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ResearchEvidenceRowFlag */
+        ResearchEvidenceRowFlag: {
+            /**
+             * Kind
+             * @description What kind of flag: `contradiction` (sources disagree), `unverifiable` (a claim could not be confirmed), `likely_error` (a value looks wrong), `ambiguity` (unclear what is meant or whose record it is), `notable` (a result worth a second look; asks for no decision), `review` for an older flag that names no kind, or another kind Knowledge has since added.
+             */
+            kind: string;
+            /**
+             * Reason
+             * @description What was raised, in one or two sentences.
+             */
+            reason: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
          * ResearchResult
          * @example {
          *       "answer": "Lysis now runs for 5 minutes instead of 10, and samples are spun at 4 °C {{wiki:9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14#lysis}}. The change followed the March validation run, where the 10-minute lysis degraded yield {{artifact:3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40}}.",
@@ -12780,6 +12981,12 @@ export interface components {
              */
             confidence?: string | null;
             /**
+             * Contradiction Flags
+             * @description Present for `mode: "challenge"` when the claim's card has open contradiction flags the caller may see: each as it was filed.
+             * @default null
+             */
+            contradiction_flags?: components["schemas"]["ResearchContradictionFlag"][] | null;
+            /**
              * Cost Usd
              * @description What the research cost to run, in US dollars.
              * @default null
@@ -12811,6 +13018,12 @@ export interface components {
              * @default null
              */
             entities?: string[] | null;
+            /**
+             * Evidence
+             * @description Present for a `mode` request: the rows of the answer's table as objects, in the table's order. Held to a size limit: `not_checked` says how many rows that fit are not shown in full. Never a complete census; `checked` and `not_checked` say what was searched, screened and read.
+             * @default null
+             */
+            evidence?: components["schemas"]["ResearchEvidenceRow"][] | null;
             /**
              * Gaps
              * @description What research looked for and could not find; empty when the answer is complete.
@@ -15151,7 +15364,7 @@ export interface components {
             }[] | null;
             /**
              * Client Context
-             * @description Context from the client, such as the page the person is on.
+             * @description Context from the client, such as the page the person is on. `dashboard_selection` names the dashboard widgets the message is about: `{canvas_id, dashboard?, widgets: [{widget_id, title?, type?}]}`; the agent treats them as what "this" means, and the message keeps them (`dashboard_selection` on the message). Widgets past the first 10, repeated ones and ones without a usable `widget_id` are ignored, and a `canvas_id` that is not a UUID makes the whole selection ignored; neither is an error.
              */
             client_context?: {
                 [key: string]: unknown;
@@ -16668,7 +16881,7 @@ export interface components {
             is_stale: boolean;
             /**
              * Kind
-             * @description The category the flag was raised with: contradiction, unverifiable, likely_error or ambiguity; null on older flags.
+             * @description The category the flag was raised with: contradiction, unverifiable, likely_error or ambiguity, or notable (a result worth a second look that asks for no decision); null on older flags.
              * @default null
              */
             kind?: string | null;
@@ -21552,19 +21765,33 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
+                "application/json": ({
+                    /** @description With `mode`: what you already have, so the call returns only what you have not seen. Send the titles or page ids of the cards you cited and the file names of your sources. A card named here, or resting on a source named here, is left out of the rows and counted in `checked`. Names are matched exactly, ignoring case. Refused with `have_needs_mode` when sent without `mode`. */
+                    have?: string[];
+                    /**
+                     * @description One call that does the search work for a question whose answer is a list of items: it runs many narrow searches over Knowledge, follows links from the entities the question names, and screens every candidate card against the question. `list` returns the cards that could fit as rows, within about 75 seconds, with no source read. `evidence` also reads each kept card's source document and returns one row per source that fits, with what it says and a sentence quoted from it (up to 150 seconds). The rows are in `evidence` and as a table in the answer; `checked` and `not_checked` say what was covered, and the list may be incomplete. `challenge` checks a claim: send the claim as `query` (name its card by title and state the value as the card writes it) and it returns the Facts rows that state the claim and the ones that state otherwise, newest first, with any open contradiction flag on the claim's card, within about 30 seconds; it lists both sides and does not decide between them. Not together with `quick`. Each mode is available when enabled for the organization; otherwise the request is refused with `mode_unavailable`.
+                     * @enum {string}
+                     */
+                    mode?: "list" | "evidence" | "challenge";
+                    /** @description With `research_set_id` and `mode` "list": the first kept card to return, as the previous call's `next` names it. */
+                    offset?: number;
                     /** @description Research one project. A project-restricted credential must pass one of its projects. Omitted, research covers every project you can see and your connected integrations. */
                     project_id?: string | null;
-                    /** @description The question to answer. */
-                    query: string;
+                    /** @description The question to answer. Required, unless `research_set_id` continues an earlier call, which asks that call's question. */
+                    query?: string;
                     /**
                      * @description Answer within 15 seconds from one search of Knowledge and uploaded documents, with a short cited answer. Connected services are not searched. The response's engine is quick, and stopped_early is true when the answer is the cited results without a written summary.
                      * @default false
                      */
                     quick?: boolean;
+                    /**
+                     * Format: uuid
+                     * @description With `mode` "list" or "evidence": the `research_set_id` an earlier list or evidence call returned. The call continues from that set's question, plan and kept cards without searching again (`query` may be left out): "list" returns the kept cards from `offset`, "evidence" checks the sources of the kept cards not checked yet. Sets are kept 24 hours; 404 `research_set_not_found` when you hold no such set.
+                     */
+                    research_set_id?: string;
                 } & {
                     [key: string]: unknown;
-                };
+                }) | unknown | unknown;
             };
         };
         responses: {
@@ -21632,9 +21859,11 @@ export interface operations {
                     attribute?: string;
                     /** @description log, proposals: the person behind it (who filed a proposal): a name, email, user id or me. */
                     by?: string;
+                    /** @enum {string} */
+                    change?: "added" | "ended" | "any";
                     /** @description ls: pages with a revision by this person. */
                     changed_by?: string;
-                    /** @description ls: pages with a revision on or after this date. */
+                    /** @description ls: pages revised, rows: rows added or ended, on or after it. */
                     changed_since?: string;
                     /** @description ls: pages with a revision through this client or agent. */
                     changed_via?: string;
@@ -21719,6 +21948,8 @@ export interface operations {
                     page_type?: string;
                     /** @description For ls: list only the direct children of this page (slug, title, UUID, or wiki citation key from ls). Use it to walk the tree one level at a time instead of relying on the truncated index in the prompt. */
                     parent?: string;
+                    /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
+                    parent_session?: string;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
@@ -21731,10 +21962,14 @@ export interface operations {
                     rev?: number;
                     /** @description Second revision number (for diff end). Defaults to current. */
                     rev2?: number;
+                    /** @description log, proposals: a run, exactly. */
+                    run?: string;
                     /** @description Project name or id to read in. Omitted, a read covers every project you can see (a project-restricted credential: its own projects). */
                     scope?: string;
                     /** @description cat and provenance. cat: read ONE section instead of the whole page -- far cheaper, and the id is what edit_section and merge composition take. provenance: that one section's citations, in the same shape. */
                     section_id?: string;
+                    /** @description log, proposals: a session id or label as printed, or current. */
+                    session?: string;
                     /** @description log, proposals: from this date (YYYY-MM-DD, a UTC day) or ISO time. */
                     since?: string;
                     /**
@@ -21774,10 +22009,10 @@ export interface operations {
                     /** @description log, proposals: client or agent prefix, any case (claude-code, codex, beakr-cli). */
                     via?: string;
                     /**
-                     * @description rows: values (default), census (entity and value only, 300 rows), fields (field names, counts, examples), groups (one page_type's likely synonym names) or conflicts (facts: one card's different values for one field at one time, both sides cited).
+                     * @description rows: values (default), census (entity and value only, 300 rows), fields (field names, counts, examples), groups (one page_type's likely synonym names) or conflicts (facts: one card's different values for one field at one time, both sides cited). log: sessions (who worked in which session).
                      * @enum {string}
                      */
-                    view?: "values" | "census" | "fields" | "groups" | "conflicts";
+                    view?: "values" | "census" | "fields" | "groups" | "conflicts" | "sessions";
                 } & {
                     [key: string]: unknown;
                 };
