@@ -27199,9 +27199,9 @@ export interface operations {
             query?: {
                 /** @description Dimensions to group by, comma-separated and combinable: `user`, `project`, `model`, `day`, `key` (for example `user,project,day`). */
                 group_by?: string;
-                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days ago. */
+                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days before `to`. No earlier than 1970-01-01. */
                 from?: string | null;
-                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`. */
+                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`, and no later than the end of tomorrow (UTC). */
                 to?: string | null;
                 /** @description `self`: your own usage. `org`: everyone's, for organization admins. */
                 scope?: "self" | "org";
