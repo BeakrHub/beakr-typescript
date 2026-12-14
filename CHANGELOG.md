@@ -16,11 +16,13 @@ Each release lists the public API changes it supports, taken from the API change
   stated: `ArtifactOut`, `CreatedArtifactOut` and `ArtifactVersionOut` return
   `origin_url` and `origin_title`. A version uploaded without them keeps the
   file's. `GET /v1/artifacts/{artifact_id}/versions` reports each version's
-  own. Every citation of such a file carries `origin_record`
-  (`SourceOriginRecord`:
-  `url`, `title`) on its source record, so a reader can open the original
-  record as well as the uploaded copy. The link is stored as given and never
-  fetched.
+  own. Every citation Knowledge compiles from such a file carries
+  `origin_record` (`SourceOriginRecord`: `url`, `title`) on its source record,
+  so a reader can open the original record as well as the uploaded copy;
+  Knowledge compiled before the link was stated (bytes the file already has
+  are not compiled again) carries it from the file's next compile. The link is
+  stored as given and never fetched; a backslash or an invisible or control
+  character is refused.
 - `GET /v1/usage` is documented: usage by person, project, model, day and key.
   `group_by` takes several dimensions, comma-separated (`user,project,day`).
   Each row holds `active_users`; `reads` (`searches`, `page_views`,
@@ -130,8 +132,8 @@ Each release lists the public API changes it supports, taken from the API change
 ### Client changes
 
 - `uploads.upload`, `uploads.resume` and `uploads.complete` take `originUrl`
-  and `originTitle`; each entry of `uploads.uploadMany` and `uploadFolder`
-  takes its own. `publicSource` keeps a citation's `origin_record` (`url`,
+  and `originTitle`; each entry given to `uploads.uploadMany` or
+  `uploads.uploadEntries` takes its own. `publicSource` keeps a citation's `origin_record` (`url`,
   `title`) only when its link is http or https (`SourceOriginRecord`).
 
 ## @beakr/sdk 0.9.0 (2026-12-06)

@@ -33,6 +33,9 @@ describe("publicSource origin_record", () => {
       { url: "https://user:pw@lims.example.com/x" },
       { url: "/relative/path" },
       { url: "https://lims.example.com/a b" },
+      { url: "https://@lims.example.com/x" },
+      { url: "https://lims.example.com/\u202ex" },
+      { url: "https://evil.example\\.lims.example.com/x" },
       { title: "no link" },
       "upload",
     ]) {

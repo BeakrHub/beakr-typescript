@@ -180,8 +180,15 @@ function publicOriginRecord(value: unknown): SourceOriginRecord | undefined {
   const rawTitle = row["title"];
   if (typeof rawUrl !== "string") return undefined;
   const url = rawUrl.trim();
+  // Whitespace, control and invisible formatting characters (a direction
+  // override can make a shown link read as another), and a backslash, which a
+  // browser reads as "/".
   // eslint-disable-next-line no-control-regex
-  if (!url || /[\s\u0000-\u001f]/.test(url)) return undefined;
+  if (!url || /[\s\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\\]/.test(url)) {
+    return undefined;
+  }
+  // Any user info, even an empty one (`https://@host`), as the engine refuses it.
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(url)) return undefined;
   let parsed: URL;
   try {
     parsed = new URL(url);
