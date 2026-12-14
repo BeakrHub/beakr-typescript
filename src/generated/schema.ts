@@ -3298,8 +3298,9 @@ export interface paths {
          *     it, their reads (searches, page views, research runs), their Knowledge writes
          *     (proposals, facts added, accepts, edits) and the model calls, tokens and cost
          *     credited to them. A credential limited to projects sees usage in those
-         *     projects only. Rows come in dimension order, a page at a time; `total` is the
-         *     whole window's.
+         *     projects only. The window is whole UTC days. Rows come in dimension order, a
+         *     page at a time; `total` is the whole window's, and every page of one report
+         *     reads the window its first page did.
          */
         get: operations["get_usage_v1_usage_get"];
         put?: never;
@@ -15098,7 +15099,7 @@ export interface components {
         UsageReads: {
             /**
              * Page Views
-             * @description Knowledge pages opened, in the web app or with `cat`. A page one person opens several times in a UTC day counts once.
+             * @description Knowledge pages opened, in the web app or with `cat`. A page one person opens several times in a UTC day with one key (or in the web app) counts once.
              */
             page_views: number;
             /**
@@ -26986,9 +26987,9 @@ export interface operations {
             query?: {
                 /** @description Dimensions to group by, comma-separated and combinable: `user`, `project`, `model`, `day`, `key` (for example `user,project,day`). */
                 group_by?: string;
-                /** @description Start of the window (ISO 8601); default 30 days ago. */
+                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days ago. */
                 from?: string | null;
-                /** @description End of the window (ISO 8601); default now. At most 92 days. */
+                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`. */
                 to?: string | null;
                 /** @description `self`: your own usage. `org`: everyone's, for organization admins. */
                 scope?: "self" | "org";
