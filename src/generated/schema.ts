@@ -3283,6 +3283,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report usage by person and project
+         * @description Usage by person, project, model, day or key.
+         *
+         *     Each row is one combination of the `group_by` dimensions: the people active in
+         *     it, their reads (searches, page views, research runs), their Knowledge writes
+         *     (proposals, facts added, accepts, edits) and the model calls, tokens and cost
+         *     credited to them. A credential limited to projects sees usage in those
+         *     projects only. The window is whole UTC days. Rows come in dimension order, a
+         *     page at a time; `total` is the whole window's, and every page of one report
+         *     reads the window its first page did.
+         */
+        get: operations["get_usage_v1_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3859,10 +3887,15 @@ export interface components {
              */
             knowledge_event_id?: string | null;
             /**
-             * Knowledge Status
-             * @description Where the file's current version is in the project's Knowledge: `queued` or `running` (being added); `created` (added: Knowledge was built from it, the finished state); `incomplete` (only part of its changes were saved; a retry resumes it); `failed`; `stale` (an older version is in Knowledge, or the file changed since); `skipped` (read, with nothing to add); `waiting_for_person` (held until a person approves it). Null when it was never sent to Knowledge.
+             * Knowledge Present
+             * @description Whether retained Knowledge exists for this file, including partial writes or an earlier version, independently of the latest processing attempt. Null means this information is unavailable, not that Knowledge is absent.
              */
-            knowledge_status?: ("queued" | "running" | "created" | "failed" | "stale" | "incomplete" | "skipped" | "waiting_for_person") | null;
+            knowledge_present?: boolean | null;
+            /**
+             * Knowledge Status
+             * @description Where the file's current version is in the project's Knowledge: `queued` or `running` (being added); `created` (added: Knowledge was built from it, the finished state); `incomplete` (only part of its changes were saved; a retry resumes it); `failed`; `stale` (an older version is in Knowledge, or the file changed since); `skipped` (read, with nothing to add); `waiting_for_person` (held until a person approves it); `waiting_for_ai` (automatically retried after AI is enabled). Null when it was never sent to Knowledge.
+             */
+            knowledge_status?: ("queued" | "running" | "created" | "failed" | "stale" | "incomplete" | "skipped" | "waiting_for_person" | "waiting_for_ai") | null;
             /**
              * Knowledge Version Id
              * @description Id of the knowledge version.
@@ -4242,10 +4275,15 @@ export interface components {
              */
             knowledge_event_id?: string | null;
             /**
-             * Knowledge Status
-             * @description Where the file's current version is in the project's Knowledge: `queued` or `running` (being added); `created` (added: Knowledge was built from it, the finished state); `incomplete` (only part of its changes were saved; a retry resumes it); `failed`; `stale` (an older version is in Knowledge, or the file changed since); `skipped` (read, with nothing to add); `waiting_for_person` (held until a person approves it). Null when it was never sent to Knowledge.
+             * Knowledge Present
+             * @description Whether retained Knowledge exists for this file, including partial writes or an earlier version, independently of the latest processing attempt. Null means this information is unavailable, not that Knowledge is absent.
              */
-            knowledge_status?: ("queued" | "running" | "created" | "failed" | "stale" | "incomplete" | "skipped" | "waiting_for_person") | null;
+            knowledge_present?: boolean | null;
+            /**
+             * Knowledge Status
+             * @description Where the file's current version is in the project's Knowledge: `queued` or `running` (being added); `created` (added: Knowledge was built from it, the finished state); `incomplete` (only part of its changes were saved; a retry resumes it); `failed`; `stale` (an older version is in Knowledge, or the file changed since); `skipped` (read, with nothing to add); `waiting_for_person` (held until a person approves it); `waiting_for_ai` (automatically retried after AI is enabled). Null when it was never sent to Knowledge.
+             */
+            knowledge_status?: ("queued" | "running" | "created" | "failed" | "stale" | "incomplete" | "skipped" | "waiting_for_person" | "waiting_for_ai") | null;
             /**
              * Knowledge Version Id
              * @description Id of the knowledge version.
@@ -4381,7 +4419,7 @@ export interface components {
             id: string;
             /**
              * Knowledge Status
-             * @description Where the file is in reaching the project's Knowledge: `queued`, `running`, `created`, `failed`, `stale`, `incomplete` or `skipped`; null when Knowledge was not requested for it.
+             * @description Where the file is in reaching the project's Knowledge: `queued`, `running`, `created`, `failed`, `stale`, `incomplete`, `waiting_for_ai` or `skipped`; null when Knowledge was not requested for it.
              */
             knowledge_status?: string | null;
             /**
@@ -4616,7 +4654,7 @@ export interface components {
             queued?: number;
             /**
              * Ready
-             * @description True when none of the batch's files is queued or running for Knowledge.
+             * @description True when none of the batch's files is queued, running, or waiting for AI for Knowledge.
              * @default true
              */
             ready?: boolean;
@@ -4632,6 +4670,12 @@ export interface components {
              * @default 0
              */
             skipped?: number;
+            /**
+             * Waiting For Ai
+             * @description Files waiting for AI processing to be enabled.
+             * @default 0
+             */
+            waiting_for_ai?: number;
         };
         /**
          * BlockedOrgJoinOut
@@ -7943,6 +7987,8 @@ export interface components {
              * @description Flags not asked about, and why (including open flags past the question cap).
              */
             skipped?: components["schemas"]["SkippedFlagOut"][];
+            /** @description How the flags asked about were chosen, when Beakr judged them: it reads more open flags than an interview can ask about and keeps the ones a person's answer would settle. Null when the judgment did not run (it is off for the organization, you named the flags, or there was nothing to choose between). */
+            triage?: components["schemas"]["TriageOut"] | null;
         };
         /**
          * InterviewLinkCreated
@@ -11097,7 +11143,7 @@ export interface components {
             queued?: number;
             /**
              * Ready
-             * @description True when nothing is queued or running for Knowledge.
+             * @description True when nothing is queued, running, or waiting for AI for Knowledge.
              * @default true
              */
             ready?: boolean;
@@ -11107,6 +11153,12 @@ export interface components {
              * @default 0
              */
             running?: number;
+            /**
+             * Waiting For Ai
+             * @description Files waiting for AI processing to be enabled.
+             * @default 0
+             */
+            waiting_for_ai?: number;
         };
         /**
          * ProjectKnowledgeProfile
@@ -11307,7 +11359,7 @@ export interface components {
          *
          *     Counts cover the files the caller can read. ``queued``, ``running``,
          *     ``failed`` and ``incomplete`` break the coverage counts down further:
-         *     ``queued + running`` is ``syncing``, and ``failed`` and ``incomplete`` are
+         *     ``queued + running + waiting_for_ai`` is ``syncing``, and ``failed`` and ``incomplete`` are
          *     parts of ``eligible``.
          */
         ProjectKnowledgeStatusResponse: {
@@ -11358,7 +11410,7 @@ export interface components {
             queued?: number;
             /**
              * Ready
-             * @description True when nothing is queued or running, so answers from this project's Knowledge reflect every file that will be added. Failed and incomplete files do not make it false; check `failed` and `incomplete`.
+             * @description True when nothing is queued, running, or waiting for AI, so answers from this project's Knowledge reflect every file that will be added. Failed and incomplete files do not make it false; check `failed` and `incomplete`.
              * @default true
              */
             ready?: boolean;
@@ -11386,6 +11438,12 @@ export interface components {
              * @default 0
              */
             total?: number;
+            /**
+             * Waiting For Ai
+             * @description Files with recoverable Knowledge processing waiting for AI to be enabled. Included in syncing; these files may already have retained Knowledge.
+             * @default 0
+             */
+            waiting_for_ai?: number;
         };
         /**
          * ProjectMemberAdd
@@ -12281,6 +12339,11 @@ export interface components {
              * @description The flagged section, when it names one.
              */
             section_id?: string | null;
+            /**
+             * Triage Reason
+             * @description One line on what an answer to this flag would settle, written when Beakr judged which flags were worth asking about (see `triage`). Null when it did not run.
+             */
+            triage_reason?: string | null;
             /**
              * Written By
              * @description `model` when Beakr's model wrote the question, `template` when it was built from the flag because no model answer covered it.
@@ -13365,6 +13428,11 @@ export interface components {
          */
         SkippedFlagOut: {
             /**
+             * Note
+             * @description Why the flag was left out, for the two reasons Beakr judges (`not_worth_asking`, `same_dispute_as_another`). Null for every other reason.
+             */
+            note?: string | null;
+            /**
              * Proposal Id
              * Format: uuid
              * @description Id of the flag.
@@ -13372,10 +13440,10 @@ export interface components {
             proposal_id: string;
             /**
              * Reason
-             * @description `not_found` (no such flag in this project, or not visible to you), `not_open` (already resolved or dismissed), `not_a_review_flag` (another kind of proposal), `over_question_limit` (an open flag left out because the interview was full).
+             * @description `not_found` (no such flag in this project, or not visible to you), `not_open` (already resolved or dismissed), `not_a_review_flag` (another kind of proposal), `over_question_limit` (an open flag left out because the interview was full), `not_worth_asking` and `same_dispute_as_another` (Beakr judged this flag not worth a person's turn, or already covered by a question it did ask; `note` says why, and naming the flag in `proposal_ids` asks about it anyway).
              * @enum {string}
              */
-            reason: "not_found" | "not_open" | "not_a_review_flag" | "over_question_limit";
+            reason: "not_found" | "not_open" | "not_a_review_flag" | "over_question_limit" | "not_worth_asking" | "same_dispute_as_another";
         };
         /**
          * SourceEvidence
@@ -14569,6 +14637,28 @@ export interface components {
              */
             provider: string;
         };
+        /**
+         * TriageOut
+         * @description Beakr's judgment of which open flags were worth asking about.
+         */
+        TriageOut: {
+            /**
+             * Asked
+             * @description Flags a question was written for.
+             */
+            asked: number;
+            /**
+             * Considered
+             * @description Open flags read and judged, which is more than one interview can ask.
+             */
+            considered: number;
+            /**
+             * Judged By
+             * @description `model` when the judgment chose the questions, `recency` when it was unavailable and the newest flags were asked about, as they always were.
+             * @enum {string}
+             */
+            judged_by: "model" | "recency";
+        };
         /** UnlistedCardType */
         UnlistedCardType: {
             /**
@@ -15004,6 +15094,198 @@ export interface components {
              * @description Size of the uploaded part in bytes.
              */
             size: number;
+        };
+        /** UsageReads */
+        UsageReads: {
+            /**
+             * Page Views
+             * @description Knowledge pages opened, in the web app or with `cat`. A page one person opens several times in a UTC day with one key (or in the web app) counts once.
+             */
+            page_views: number;
+            /**
+             * Research Runs
+             * @description Research runs (`research`), in any mode.
+             */
+            research_runs: number;
+            /**
+             * Searches
+             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query`, `find` and `completions` calls, from Ask and from agents.
+             */
+            searches: number;
+        };
+        /** UsageReport */
+        UsageReport: {
+            /**
+             * Data
+             * @description One row per combination of the dimensions that has any usage.
+             */
+            data: components["schemas"]["UsageRow"][];
+            /**
+             * Dimensions
+             * @description The dimensions grouped by, in order.
+             */
+            dimensions: ("user" | "project" | "model" | "day" | "key")[];
+            /**
+             * From
+             * @description Start of the window (ISO 8601, UTC).
+             */
+            from: string;
+            /**
+             * Group By
+             * @description The dimensions grouped by, comma-separated.
+             */
+            group_by: string;
+            /**
+             * Has More
+             * @description True when more rows follow this page.
+             * @example false
+             */
+            has_more: boolean;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page of rows; null on the last page.
+             * @default null
+             * @example null
+             */
+            next_cursor?: string | null;
+            /**
+             * Scope
+             * @description `self`: the caller's own usage. `org`: everyone's in the organization.
+             * @enum {string}
+             */
+            scope: "self" | "org";
+            /**
+             * To
+             * @description End of the window (ISO 8601, UTC).
+             */
+            to: string;
+            /** @description The whole window's totals, over every page. */
+            total: components["schemas"]["UsageTotals"];
+        };
+        /** UsageRow */
+        UsageRow: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /**
+             * Day
+             * @description `day` grouping: the UTC day, `YYYY-MM-DD`.
+             * @default null
+             */
+            day?: string | null;
+            /**
+             * Key
+             * @description `key` grouping: the API key or token the usage came with. Null in a web session, for accepts and edits, and for background work no key started.
+             * @default null
+             */
+            key?: string | null;
+            /**
+             * Model
+             * @description `model` grouping: the model id. Null for reads and writes, which use none.
+             * @default null
+             */
+            model?: string | null;
+            /**
+             * Project
+             * @description `project` grouping: the project id. Null for usage in no single project (a search across projects, organization-wide work).
+             * @default null
+             */
+            project?: string | null;
+            /**
+             * Project Name
+             * @description `project` grouping: the project's name.
+             * @default null
+             */
+            project_name?: string | null;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /**
+             * User
+             * @description `user` grouping: the person's (or service account's) user id. Null for work Beakr did on its own.
+             * @default null
+             */
+            user?: string | null;
+            /**
+             * User Email
+             * @description `user` grouping: the person's email.
+             * @default null
+             */
+            user_email?: string | null;
+            /**
+             * User Name
+             * @description `user` grouping: the person's name.
+             * @default null
+             */
+            user_name?: string | null;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageWrites */
+        UsageWrites: {
+            /**
+             * Accepts
+             * @description Proposals a person accepted, on the day accepted. Auto-approved proposals are not counted.
+             */
+            accepts: number;
+            /**
+             * Edits
+             * @description Knowledge pages a person edited directly, not by proposal.
+             */
+            edits: number;
+            /**
+             * Facts Added
+             * @description Of those proposals, `add_fact` rows that landed.
+             */
+            facts_added: number;
+            /**
+             * Proposals
+             * @description Knowledge writes filed as proposals, landed or not, on the day filed.
+             */
+            proposals: number;
         };
         /**
          * UserOut
@@ -20010,7 +20292,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": {
+                "application/json": ({
                     /** @description With `mode`: what you already have, so the call returns only what you have not seen. Send the titles or page ids of the cards you cited and the file names of your sources. A card named here, or resting on a source named here, is left out of the rows and counted in `checked`. Names are matched exactly, ignoring case. Refused with `have_needs_mode` when sent without `mode`. */
                     have?: string[];
                     /**
@@ -20018,18 +20300,25 @@ export interface operations {
                      * @enum {string}
                      */
                     mode?: "list" | "evidence" | "challenge";
+                    /** @description With `research_set_id` and `mode` "list": the first kept card to return, as the previous call's `next` names it. */
+                    offset?: number;
                     /** @description Research one project. A project-restricted credential must pass one of its projects. Omitted, research covers every project you can see and your connected integrations. */
                     project_id?: string | null;
-                    /** @description The question to answer. */
-                    query: string;
+                    /** @description The question to answer. Required, unless `research_set_id` continues an earlier call, which asks that call's question. */
+                    query?: string;
                     /**
                      * @description Answer within 15 seconds from one search of Knowledge and uploaded documents, with a short cited answer. Connected services are not searched. The response's engine is quick, and stopped_early is true when the answer is the cited results without a written summary.
                      * @default false
                      */
                     quick?: boolean;
+                    /**
+                     * Format: uuid
+                     * @description With `mode` "list" or "evidence": the `research_set_id` an earlier list or evidence call returned. The call continues from that set's question, plan and kept cards without searching again (`query` may be left out): "list" returns the kept cards from `offset`, "evidence" checks the sources of the kept cards not checked yet. Sets are kept 24 hours; 404 `research_set_not_found` when you hold no such set.
+                     */
+                    research_set_id?: string;
                 } & {
                     [key: string]: unknown;
-                };
+                }) | unknown | unknown;
             };
         };
         responses: {
@@ -20109,7 +20398,7 @@ export interface operations {
                      * @description The command to run. `help` returns the guidance for every command or action, or for one with `topic`.
                      * @enum {string}
                      */
-                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient";
+                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "find";
                     /** @description rows: cards linked to this page. */
                     connected_to?: string;
                     /** @description For suggest_parent: the draft body of the page you are about to create. Any [[Page Title]] links in it are the strongest evidence of where the page belongs, so pass the draft whenever you have one. */
@@ -20188,8 +20477,12 @@ export interface operations {
                     parent?: string;
                     /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
                     parent_session?: string;
+                    /** @description find: the most facts from one card per need (default 3, at most 12). */
+                    per_card?: number;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
+                    /** @description find: what you need, in plain words, up to 8 needs in one call (or `query` for one). Each is answered on its own. */
+                    queries?: string[];
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
                     query?: string;
                     /** @description rows: attribute, to and query are regexes. */
@@ -26658,6 +26951,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation error: `error.details.errors` lists every failing field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request was refused; `error.code` says why. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error; retry with backoff and quote `error.request_id` if it persists. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_v1_usage_get: {
+        parameters: {
+            query?: {
+                /** @description Dimensions to group by, comma-separated and combinable: `user`, `project`, `model`, `day`, `key` (for example `user,project,day`). */
+                group_by?: string;
+                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days ago. */
+                from?: string | null;
+                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`. */
+                to?: string | null;
+                /** @description `self`: your own usage. `org`: everyone's, for organization admins. */
+                scope?: "self" | "org";
+                /** @description Only usage in this project. */
+                project_id?: string | null;
+                /** @description `csv` answers every row as a CSV file instead of a page of JSON. */
+                format?: "json" | "csv";
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: string | null;
+                /** @description Page size, 1 to 200. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReport"];
+                    "text/csv": string;
                 };
             };
             /** @description Validation error: `error.details.errors` lists every failing field. */
