@@ -3681,6 +3681,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report usage by person and project
+         * @description Usage by person, project, model, day or key.
+         *
+         *     Each row is one combination of the `group_by` dimensions: the people active in
+         *     it, their reads (searches, page views, research runs), their Knowledge writes
+         *     (proposals, facts added, accepts, edits) and the model calls, tokens and cost
+         *     credited to them. A credential limited to projects sees usage in those
+         *     projects only. The window is whole UTC days. Rows come in dimension order, a
+         *     page at a time; `total` is the whole window's, and every page of one report
+         *     reads the window its first page did.
+         */
+        get: operations["get_usage_v1_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16625,6 +16653,198 @@ export interface components {
              */
             size: number;
         };
+        /** UsageReads */
+        UsageReads: {
+            /**
+             * Page Views
+             * @description Knowledge pages opened, in the web app or with `cat`. A page one person opens several times in a UTC day with one key (or in the web app) counts once.
+             */
+            page_views: number;
+            /**
+             * Research Runs
+             * @description Research runs (`research`), in any mode.
+             */
+            research_runs: number;
+            /**
+             * Searches
+             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query` and `completions` calls, from Ask and from agents.
+             */
+            searches: number;
+        };
+        /** UsageReport */
+        UsageReport: {
+            /**
+             * Data
+             * @description One row per combination of the dimensions that has any usage.
+             */
+            data: components["schemas"]["UsageRow"][];
+            /**
+             * Dimensions
+             * @description The dimensions grouped by, in order.
+             */
+            dimensions: ("user" | "project" | "model" | "day" | "key")[];
+            /**
+             * From
+             * @description Start of the window (ISO 8601, UTC).
+             */
+            from: string;
+            /**
+             * Group By
+             * @description The dimensions grouped by, comma-separated.
+             */
+            group_by: string;
+            /**
+             * Has More
+             * @description True when more rows follow this page.
+             * @example false
+             */
+            has_more: boolean;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page of rows; null on the last page.
+             * @default null
+             * @example null
+             */
+            next_cursor?: string | null;
+            /**
+             * Scope
+             * @description `self`: the caller's own usage. `org`: everyone's in the organization.
+             * @enum {string}
+             */
+            scope: "self" | "org";
+            /**
+             * To
+             * @description End of the window (ISO 8601, UTC).
+             */
+            to: string;
+            /** @description The whole window's totals, over every page. */
+            total: components["schemas"]["UsageTotals"];
+        };
+        /** UsageRow */
+        UsageRow: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /**
+             * Day
+             * @description `day` grouping: the UTC day, `YYYY-MM-DD`.
+             * @default null
+             */
+            day?: string | null;
+            /**
+             * Key
+             * @description `key` grouping: the API key or token the usage came with. Null in a web session, for accepts and edits, and for background work no key started.
+             * @default null
+             */
+            key?: string | null;
+            /**
+             * Model
+             * @description `model` grouping: the model id. Null for reads and writes, which use none.
+             * @default null
+             */
+            model?: string | null;
+            /**
+             * Project
+             * @description `project` grouping: the project id. Null for usage in no single project (a search across projects, organization-wide work).
+             * @default null
+             */
+            project?: string | null;
+            /**
+             * Project Name
+             * @description `project` grouping: the project's name.
+             * @default null
+             */
+            project_name?: string | null;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /**
+             * User
+             * @description `user` grouping: the person's (or service account's) user id. Null for work Beakr did on its own.
+             * @default null
+             */
+            user?: string | null;
+            /**
+             * User Email
+             * @description `user` grouping: the person's email.
+             * @default null
+             */
+            user_email?: string | null;
+            /**
+             * User Name
+             * @description `user` grouping: the person's name.
+             * @default null
+             */
+            user_name?: string | null;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageWrites */
+        UsageWrites: {
+            /**
+             * Accepts
+             * @description Proposals a person accepted, on the day accepted. Auto-approved proposals are not counted.
+             */
+            accepts: number;
+            /**
+             * Edits
+             * @description Knowledge pages a person edited directly, not by proposal.
+             */
+            edits: number;
+            /**
+             * Facts Added
+             * @description Of those proposals, `add_fact` rows that landed.
+             */
+            facts_added: number;
+            /**
+             * Proposals
+             * @description Knowledge writes filed as proposals, landed or not, on the day filed.
+             */
+            proposals: number;
+        };
         /**
          * UserOut
          * @description Serialized representation of a user record.
@@ -29483,6 +29703,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation error: `error.details.errors` lists every failing field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request was refused; `error.code` says why. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error; retry with backoff and quote `error.request_id` if it persists. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_v1_usage_get: {
+        parameters: {
+            query?: {
+                /** @description Dimensions to group by, comma-separated and combinable: `user`, `project`, `model`, `day`, `key` (for example `user,project,day`). */
+                group_by?: string;
+                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days ago. */
+                from?: string | null;
+                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`. */
+                to?: string | null;
+                /** @description `self`: your own usage. `org`: everyone's, for organization admins. */
+                scope?: "self" | "org";
+                /** @description Only usage in this project. */
+                project_id?: string | null;
+                /** @description `csv` answers every row as a CSV file instead of a page of JSON. */
+                format?: "json" | "csv";
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: string | null;
+                /** @description Page size, 1 to 200. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReport"];
+                    "text/csv": string;
                 };
             };
             /** @description Validation error: `error.details.errors` lists every failing field. */
