@@ -3719,9 +3719,13 @@ export interface paths {
          *     it, their reads (searches, page views, research runs), their Knowledge writes
          *     (proposals, facts added, accepts, edits) and the model calls, tokens and cost
          *     credited to them. A credential limited to projects sees usage in those
-         *     projects only. The window is whole UTC days. Rows come in dimension order, a
-         *     page at a time; `total` is the whole window's, and every page of one report
-         *     reads the window its first page did.
+         *     projects only. A project the caller can't open has no `project_name`. The
+         *     window is whole UTC days. Rows come newest day first when `day` is grouped,
+         *     then by the other dimensions in `group_by` order (people and projects by
+         *     name), in the same order on every page and in the CSV. They come a page at
+         *     a time; `total` is the whole window's, and every page of one report reads
+         *     the window its first page did. Usage recorded while you page can repeat a
+         *     row on the next page: tell rows apart by their dimension values.
          */
         get: operations["get_usage_v1_usage_get"];
         put?: never;
