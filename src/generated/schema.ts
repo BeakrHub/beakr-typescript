@@ -9883,6 +9883,11 @@ export interface components {
                 [key: string]: unknown;
             }[] | null;
             /**
+             * Stopped
+             * @description True on the reply that ends a turn stopped before its answer finished; null otherwise.
+             */
+            stopped?: boolean | null;
+            /**
              * Text
              * @description The text.
              */
@@ -17527,6 +17532,13 @@ export interface components {
              * @description Title of the wiki search hit.
              */
             title: string;
+            /**
+             * Updated At
+             * @description When the page last changed (ISO 8601).
+             * @default null
+             * @example 2026-10-03T09:15:42Z
+             */
+            updated_at?: string | null;
         } & {
             [key: string]: unknown;
         };
