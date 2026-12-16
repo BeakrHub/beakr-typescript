@@ -12637,6 +12637,11 @@ export interface components {
             /** @description When the run is paused (`interrupted`, `interrupt_kind` `decision`) on a question for the person: the question. Answer it by starting a run on the same thread with the answer as `message` and `is_ask_user_response` true. */
             question?: components["schemas"]["RunQuestion"] | null;
             /**
+             * Recovery
+             * @description Set while a `pending` or `running` run that lost its server is being picked up again: `reconnecting` while its server may still answer, `resuming` once it is being run again. The run continues on its own; it has not failed and needs no new request. Null otherwise.
+             */
+            recovery?: ("reconnecting" | "resuming") | null;
+            /**
              * Run Id
              * Format: uuid
              * @description Id of the run.
@@ -16282,6 +16287,12 @@ export interface components {
              * @default null
              */
             added_at?: string | null;
+            /**
+             * Agent Written
+             * @description True when Beakr wrote the cited document (a workflow output or an agent's document): secondary material built from other sources, not primary evidence. Absent otherwise.
+             * @default null
+             */
+            agent_written?: boolean | null;
             /**
              * Block Id
              * @description The block of the source's extracted layout the quote is in, keyed by page and position (`p3-table`).
