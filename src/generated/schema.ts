@@ -14248,6 +14248,11 @@ export interface components {
              * @description Id of the resume run.
              */
             resume_run_id?: string | null;
+            /**
+             * Retry Of Run Id
+             * @description Set when this request retries a turn that ended without an answer: the id of that turn's run. If the run is still being resumed, it is returned and no new run starts. Retrying the same run again returns the run the first retry started.
+             */
+            retry_of_run_id?: string | null;
             /** @description The scope it applies to. */
             scope?: components["schemas"]["ScopeSelection-Input"] | null;
             /**
@@ -16282,6 +16287,12 @@ export interface components {
              * @default null
              */
             added_at?: string | null;
+            /**
+             * Agent Written
+             * @description True when Beakr wrote the cited document (a workflow output or an agent's document): secondary material built from other sources, not primary evidence. Absent otherwise.
+             * @default null
+             */
+            agent_written?: boolean | null;
             /**
              * Block Id
              * @description The block of the source's extracted layout the quote is in, keyed by page and position (`p3-table`).
