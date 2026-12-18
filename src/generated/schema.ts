@@ -6464,6 +6464,27 @@ export interface components {
              */
             url: string;
         };
+        /** DraftEvidenceIn */
+        DraftEvidenceIn: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             * @description Uploaded file retained by this private draft, even while processing.
+             * @example 3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40
+             */
+            artifact_id: string;
+            /**
+             * Title
+             * @description Display name of the uploaded file.
+             */
+            title: string;
+            /**
+             * Visible
+             * @description Whether to share this evidence with participants after finalization.
+             * @default true
+             */
+            visible?: boolean;
+        };
         /**
          * DuplicateArtifactRef
          * @description Pointer to an existing artifact when a duplicate upload is rejected.
@@ -7976,6 +7997,57 @@ export interface components {
             } | null;
         } & {
             [key: string]: unknown;
+        };
+        /** InterviewDraftIn */
+        InterviewDraftIn: {
+            /**
+             * Files
+             * @description Durable references to uploaded evidence awaiting finalization.
+             */
+            files?: components["schemas"]["DraftEvidenceIn"][];
+            /**
+             * Goals
+             * @description Working interview goals.
+             * @default
+             */
+            goals?: string;
+            /**
+             * Key Questions
+             * @description Working questions in order.
+             */
+            key_questions?: string[];
+            /**
+             * Kind
+             * @description Interview template used for this draft.
+             * @default blank
+             * @enum {string}
+             */
+            kind?: "blank" | "explore" | "brainstorm" | "offboarding" | "procedural";
+            /**
+             * Revision
+             * @description Last saved draft revision; zero creates a draft.
+             * @default 0
+             */
+            revision?: number;
+            /**
+             * Supporting Info
+             * @description Working context for the interviewer.
+             * @default
+             */
+            supporting_info?: string;
+            /**
+             * Title
+             * @description Working title; may be blank until finalization.
+             * @default
+             */
+            title?: string;
+            /**
+             * Voice
+             * @description Voice to use after finalization.
+             * @default marin
+             * @enum {string}
+             */
+            voice?: "marin" | "cedar" | "alloy" | "ash" | "ballad" | "coral" | "echo" | "sage" | "shimmer" | "verse";
         };
         /**
          * InterviewFromReviewsBody
@@ -12973,6 +13045,8 @@ export interface components {
              * @example 2026-10-01T14:32:08Z
              */
             created_at: string;
+            /** @description Private unfinished draft, or null for an interview ready to send. */
+            draft_payload?: components["schemas"]["InterviewDraftIn"] | null;
             /**
              * Evidence
              * @description The evidence that supports it.
@@ -16282,6 +16356,12 @@ export interface components {
              * @default null
              */
             added_at?: string | null;
+            /**
+             * Agent Written
+             * @description True when Beakr wrote the cited document (a workflow output or an agent's document): secondary material built from other sources, not primary evidence. Absent otherwise.
+             * @default null
+             */
+            agent_written?: boolean | null;
             /**
              * Block Id
              * @description The block of the source's extracted layout the quote is in, keyed by page and position (`p3-table`).
