@@ -261,6 +261,14 @@ export interface ResearchOptions {
    * cited shows what you missed.
    */
   have?: string[];
+  /**
+   * Default false. `true` lets the full researcher also search the public web
+   * and read pages, cited by title and address. It takes the place of `quick`,
+   * which is then not sent, and the engine refuses it beside `mode`. Search
+   * queries go to an outside search provider, so leave it off for a question
+   * that must stay inside the organization.
+   */
+  webSearch?: boolean;
 }
 
 /** The door's reply: `{content: [{type, text}], outcome, sources}`; a refusal's `outcome.error_code` names why. */
@@ -714,10 +722,11 @@ export class Knowledge extends Resource {
    * client's timeout, if longer), since the engine allows it up to 150s.
    * `{ mode }` asks for a table of rows instead (see {@link ResearchOptions});
    * it waits as long as the full researcher.
+   * `{ webSearch: true }` lets the full researcher use the public web too.
    */
   research(query: string, projectId?: string, options: ResearchOptions = {}): Promise<ResearchResult> {
-    // The engine refuses `mode` beside `quick`, so a mode call carries no quick.
-    const quick = options.mode === undefined && (options.quick ?? true);
+    // The engine refuses `mode` and `web_search` beside `quick`, so neither carries it.
+    const quick = options.mode === undefined && !options.webSearch && (options.quick ?? true);
     return this.transport.request({
       method: "POST",
       path: "/v1/knowledge/research",
@@ -727,6 +736,7 @@ export class Knowledge extends Resource {
         ...(quick ? { quick: true } : {}),
         ...(options.mode !== undefined ? { mode: options.mode } : {}),
         ...(options.have !== undefined ? { have: options.have } : {}),
+        ...(options.webSearch ? { web_search: true } : {}),
       },
       minTimeoutMs: quick ? QUICK_RESEARCH_TIMEOUT_MS : RESEARCH_TIMEOUT_MS,
     });

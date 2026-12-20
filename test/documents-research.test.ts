@@ -27,6 +27,16 @@ it("a research mode sends mode and have, and never quick beside them", async () 
   expect(calls[1]!.body).toEqual({ query: "which suppliers?", project_id: "Deals", mode: "evidence" });
 });
 
+it("webSearch is sent without quick, and not at all when it is off", async () => {
+  // The engine refuses web_search beside quick (422 web_search_needs_full_research).
+  const { fetch, calls } = mockFetch([json({ text: "ok" }), json({ text: "ok" })]);
+  const { beakr } = client(fetch);
+  await beakr.knowledge.research("what does the label say?", undefined, { webSearch: true });
+  await beakr.knowledge.research("what does the label say?", undefined, { webSearch: false });
+  expect(calls[0]!.body).toEqual({ query: "what does the label say?", web_search: true });
+  expect(calls[1]!.body).toEqual({ query: "what does the label say?", quick: true });
+});
+
 
 it("documentsSearch sends the search command with its options and scope", async () => {
   const results = [{ source_ref: "beakr-source:v1:key:x.f1", passages: [] }];
