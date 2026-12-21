@@ -1029,7 +1029,7 @@ export interface paths {
         put?: never;
         /**
          * Run a Knowledge read command
-         * @description Run one `knowledge_base` read command (`ls`, `cat`, `grep`, `sections` and the rest) over HTTP, with the same results Beakr's own agents get. The body is the command's arguments, for example `{"command": "cat", "page": "..."}`. Without `scope` the read covers everything the caller can see; pass `scope` (a project name or id) to narrow it.
+         * @description Run one `knowledge_base` read command (`search`, `cat`, `grep`, `rows` and the rest) over HTTP, with the same results Beakr's own agents get. The body is the command's arguments, for example `{"command": "cat", "page": "..."}`. Without `scope` the read covers everything the caller can see; pass `scope` (a project name or id) to narrow it. Start with `search` for anything you can put in words: `queries` takes several needs, and each result that is cut gives the address `cat` opens it by. Use `grep` for an exact name or phrase and `rows` for one field across cards. `find` is `search` by its first name.
          */
         post: operations["run_wiki_command_v1_knowledge_wiki_command_post"];
         delete?: never;
@@ -8653,6 +8653,25 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** KnowledgeOtherValue */
+        KnowledgeOtherValue: {
+            /**
+             * Address
+             * @description `cat` with `row` opens it.
+             */
+            address: string;
+            /**
+             * Value
+             * @description What the card records for the same field in this other row, cut at 130 characters in the same way.
+             */
+            value: string;
+            /**
+             * When
+             * @description When it holds: a date or a period.
+             * @default null
+             */
+            when?: string | null;
+        };
         /**
          * KnowledgeProfileOrganization
          * @description An organization Knowledge should recognize and follow in this project.
@@ -8939,6 +8958,79 @@ export interface components {
              * @description The projects the read searched, when narrowed.
              */
             project_ids: string[];
+        };
+        /** KnowledgeSearchResult */
+        KnowledgeSearchResult: {
+            /**
+             * Address
+             * @description `cat` with `row` opens this row with its evidence.
+             */
+            address: string;
+            /**
+             * Also Recorded
+             * @description Other values the same card records for the field.
+             */
+            also_recorded: components["schemas"]["KnowledgeOtherValue"][];
+            /**
+             * Disputed
+             * @description Whether another source contradicts it.
+             */
+            disputed: boolean;
+            /**
+             * Field
+             * @description The field a table row states; none for text.
+             * @default null
+             */
+            field?: string | null;
+            /**
+             * More Sources
+             * @description How many more it cites; `cat` with `row` names them all.
+             * @default 0
+             */
+            more_sources?: number;
+            /**
+             * Need
+             * @description The need it answers, as sent in `queries` or `query`.
+             */
+            need: string;
+            /**
+             * Page Id
+             * Format: uuid
+             * @description Id of the page.
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Page Type
+             * @description The Knowledge page type.
+             */
+            page_type: string;
+            /**
+             * Section Id
+             * @description Id of the page section.
+             */
+            section_id: string;
+            /**
+             * Sources
+             * @description The places it cites, as the text names them, at most 12.
+             */
+            sources: string[];
+            /**
+             * Title
+             * @description Title of the knowledge search.
+             */
+            title: string;
+            /**
+             * Value
+             * @description The value, whole up to 1,200 characters, also where the text prints less of it. A longer one is cut around the words asked for and ends with `[cut: cat {row: "..."}]`, the call that opens the row in full.
+             */
+            value: string;
+            /**
+             * When
+             * @description When it holds: a date or a period.
+             * @default null
+             */
+            when?: string | null;
         };
         /**
          * LabelCreate
@@ -13707,6 +13799,12 @@ export interface components {
          */
         SourceEvidence: {
             /**
+             * By Agent
+             * @description True when the words of a `person` excerpt came from an agent or another program (an MCP client, the CLI, an SDK or an API call), not from a person in Beakr. Absent otherwise.
+             * @default null
+             */
+            by_agent?: boolean | null;
+            /**
              * Context Excerpt
              * @description The passage around the quote, for reading it in place. Present on a `sources` read when the citation recorded one; a research answer leaves it out.
              * @default null
@@ -13720,7 +13818,7 @@ export interface components {
             excerpt?: string | null;
             /**
              * Excerpt Kind
-             * @description Whose words `excerpt` is. `quote`: the source's own words, the only kind to show in quotation marks. `description`: Beakr's own wording, such as a description of a figure or a computed value, and words that were not found in the source as written. `person`: a person's attribution, or the words its writer gave for a record in a system outside Beakr. Present whenever `excerpt` is.
+             * @description Whose words `excerpt` is. `quote`: the source's own words, the only kind to show in quotation marks. `description`: Beakr's own wording, such as a description of a figure or a computed value, and words that were not found in the source as written. `person`: words a person or an agent supplied with the citation, such as what was said in a conversation or the words given for a web page or a record in a system outside Beakr; `by_agent` is true when an agent supplied them. Present whenever `excerpt` is.
              * @default null
              */
             excerpt_kind?: ("quote" | "description" | "person") | null;
@@ -13744,6 +13842,12 @@ export interface components {
          * @description One cited passage of a compact record's document.
          */
         SourceExcerpt: {
+            /**
+             * By Agent
+             * @description True when an agent, not a person, supplied a `person` passage (see `evidence.by_agent`). Absent otherwise.
+             * @default null
+             */
+            by_agent?: boolean | null;
             /**
              * Citation Key
              * @description The passage's citation key. The text cites the passage by its readable reference instead; a Knowledge write still accepts the key.
@@ -13779,7 +13883,7 @@ export interface components {
         };
         /**
          * SourceFiledBy
-         * @description Who wrote an inline `conversation`, `agent_note` or `user_note` citation.
+         * @description Who wrote a citation whose words an API caller supplied.
          */
         SourceFiledBy: {
             /**
@@ -14050,7 +14154,7 @@ export interface components {
              */
             excerpts?: components["schemas"]["SourceExcerpt"][] | null;
             /**
-             * @description On an inline citation of a caller's own conversation: the person, agent, client, run and session that wrote it.
+             * @description On a citation whose words an API caller supplied (its own conversation, a web page, an outside record, or a file or item cited in words that were not located in it): the person, agent, client, run and session that wrote the citation.
              * @default null
              */
             filed_by?: components["schemas"]["SourceFiledBy"] | null;
@@ -15404,7 +15508,7 @@ export interface components {
             research_runs: number;
             /**
              * Searches
-             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query`, `find` and `completions` calls, from Ask and from agents.
+             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query`, `search` (or `find`) and `completions` calls, from Ask and from agents.
              */
             searches: number;
         };
@@ -15711,6 +15815,12 @@ export interface components {
              * @default null
              */
             query?: components["schemas"]["KnowledgeQueryResult"] | null;
+            /**
+             * Results
+             * @description `search` only, where the organization has its fuller replies: the lines the text prints as data, in order, long values cut with the call that opens them.
+             * @default null
+             */
+            results?: components["schemas"]["KnowledgeSearchResult"][] | null;
             /**
              * Sources
              * @description The sources it cites or draws on.
@@ -20711,7 +20821,7 @@ export interface operations {
                      * @description The command to run. `help` returns the guidance for every command or action, or for one with `topic`.
                      * @enum {string}
                      */
-                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "find";
+                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "search" | "find";
                     /** @description rows: cards linked to this page. */
                     connected_to?: string;
                     /** @description For suggest_parent: the draft body of the page you are about to create. Any [[Page Title]] links in it are the strongest evidence of where the page belongs, so pass the draft whenever you have one. */
@@ -20790,11 +20900,11 @@ export interface operations {
                     parent?: string;
                     /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
                     parent_session?: string;
-                    /** @description find: the most facts from one card per need (default 3, at most 12). */
+                    /** @description search: the most lines one card may give a need (default 3, max 12). */
                     per_card?: number;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
-                    /** @description find: what you need, in plain words, up to 8 needs in one call (or `query` for one). Each is answered on its own. */
+                    /** @description search: up to 8 needs in plain words, answered one after another. `query` takes one. */
                     queries?: string[];
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
                     query?: string;
@@ -20806,6 +20916,8 @@ export interface operations {
                     rev?: number;
                     /** @description Second revision number (for diff end). Defaults to current. */
                     rev2?: number;
+                    /** @description cat: the address a search reply gives to open a line, or several separated by commas: just those rows, whole, with their evidence. Instead of `page`. */
+                    row?: string;
                     /** @description log, proposals: a run, exactly. */
                     run?: string;
                     /** @description Project name or id to read in. Omitted, a read covers every project you can see (a project-restricted credential: its own projects). */
