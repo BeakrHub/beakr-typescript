@@ -12169,7 +12169,7 @@ export interface components {
         };
         /**
          * ProposalFiledBy
-         * @description Who filed a proposal: the person, and the API credential, client and agent used.
+         * @description Who filed a proposal: the person, and the client and agent used.
          */
         ProposalFiledBy: {
             /**
@@ -12184,12 +12184,6 @@ export interface components {
              * @default null
              */
             client?: string | null;
-            /**
-             * Credential
-             * @description The id of the API credential it came through, when it did.
-             * @default null
-             */
-            credential?: string | null;
             /**
              * Run
              * @description The run label the agent declared; writes that share it can be undone together.
