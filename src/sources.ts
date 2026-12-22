@@ -121,6 +121,15 @@ export interface SourceWrittenBy {
   text?: string;
 }
 
+/**
+ * The record a cited file was made from, in the system it lives in, as its
+ * upload stated it (`origin_url`, `origin_title`). `url` is always http or https.
+ */
+export interface SourceOriginRecord {
+  url: string;
+  title?: string;
+}
+
 export interface SourceRecord {
   /** Opaque; reuse it in a Knowledge write citation. */
   source_ref?: string;
@@ -152,9 +161,45 @@ export interface SourceRecord {
   filed_by?: SourceFiledBy;
   /** A citation of an uploaded file whose upload recorded its authors: who wrote it. */
   written_by?: SourceWrittenBy;
+  /** A citation of an uploaded file whose upload linked its original record: that record. */
+  origin_record?: SourceOriginRecord;
 }
 
 type Row = Record<string, unknown>;
+
+/**
+ * `origin_record` as `{ url, title? }` when its url is an http(s) link with a
+ * host and no user name or password; undefined otherwise. The engine checks it
+ * before sending; this checks again, so a link a caller renders is never
+ * `javascript:` or another scheme.
+ */
+function publicOriginRecord(value: unknown): SourceOriginRecord | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const row = value as Row;
+  const rawUrl = row["url"];
+  const rawTitle = row["title"];
+  if (typeof rawUrl !== "string") return undefined;
+  const url = rawUrl.trim();
+  // Whitespace, control and invisible formatting characters (a direction
+  // override can make a shown link read as another), and a backslash, which a
+  // browser reads as "/".
+  // eslint-disable-next-line no-control-regex
+  if (!url || /[\s\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff\\]/.test(url)) {
+    return undefined;
+  }
+  // Any user info, even an empty one (`https://@host`), as the engine refuses it.
+  if (/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*@/i.test(url)) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+  if (!parsed.hostname || parsed.username || parsed.password) return undefined;
+  const title = typeof rawTitle === "string" ? rawTitle.split(/\s+/).join(" ").trim() : "";
+  return title ? { url, title } : { url };
+}
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
@@ -373,6 +418,10 @@ export function publicSource(source: Row, citationKey?: string): SourceRecord {
   // stored stamp, a Knowledge read's record the public object.
   const writtenBy = publicWrittenBy(first("written_by"));
   if (writtenBy) item["written_by"] = writtenBy;
+  // The record an uploaded file was made from; a page sources row carries it in
+  // `meta`. Not `origin`, which says how a source came in ("upload").
+  const originRecord = publicOriginRecord(first("origin_record"));
+  if (originRecord) item["origin_record"] = originRecord;
   return Object.fromEntries(Object.entries(item).filter(([, v]) => !isEmpty(v))) as unknown as SourceRecord;
 }
 

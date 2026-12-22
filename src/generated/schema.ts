@@ -214,7 +214,7 @@ export interface paths {
         };
         /**
          * List a file's versions
-         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, and whether it is marked as an agent's work (`written_by_agent`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
+         * @description A file's versions, oldest first, one page at a time: each version's number, size, type, content hash, when it was added, whether it is marked as an agent's work (`written_by_agent`), and the record its upload linked it to (`origin_url`, `origin_title`). A file is given a new version by uploading to its path or with `artifact_id` on `POST /v1/uploads/{upload_id}/complete`. A file the caller cannot see, or that does not exist, answers `404`.
          */
         get: operations["list_artifact_versions_route_v1_artifacts__artifact_id__versions_get"];
         put?: never;
@@ -753,8 +753,18 @@ export interface paths {
          *
          *     Give what to find out (`goal`, `questions`, or both); get back a `url` anyone
          *     can open to take the interview, in the browser, by voice or text, with no
-         *     Beakr account. Beakr does not send it: deliver it however you like. The
-         *     `recipient` is a label shown beside the link in Beakr, nothing more.
+         *     Beakr account. Beakr does not email it: deliver it however you like. For
+         *     someone who is not a member, the `recipient` is a label shown beside the
+         *     link in Beakr.
+         *
+         *     A link to a member of your organization (`recipient.user_id`, or
+         *     `recipient.email` as their login email) is tied to them by default: it opens
+         *     only for them, once they sign in to Beakr, they get a Beakr notification
+         *     with it, and the interview and its answers are recorded as theirs, by
+         *     account (`taken_by` on the result). `recipient.members_only: false` keeps a
+         *     link anyone holding it can open; `true` requires a member, and a person who
+         *     is not an active member is then refused (404 `member_not_found`) with
+         *     nothing saved.
          *
          *     The interview and link are the same ones the app makes: follow progress and
          *     read the answers with `GET /v1/interview/sendables/links/{link_id}/result`,
@@ -840,7 +850,7 @@ export interface paths {
         };
         /**
          * Get an interview link's result
-         * @description The state of one link's interview (`status`, `completed_at`, `expires_at`), the questions and answers so far (`transcript`), and, once the respondent finishes, its `summary` and `write_up`, plus any files they sent back (`uploads`). Poll it until `status` is `completed`. The answers reach a project's Knowledge only when you send the finished interview there with `POST /v1/interview/sendables/links/{link_id}/knowledge`; `knowledge` lists where it was sent and how each ingest is going. Nothing is proposed or written to Knowledge on its own.
+         * @description The state of one link's interview (`status`, `completed_at`, `expires_at`), the questions and answers so far (`transcript`), and, once the respondent finishes, its `summary` and `write_up`, plus any files they sent back (`uploads`). On a members-only link, `taken_by` names the member who signed in and took it. Poll it until `status` is `completed`. The answers reach a project's Knowledge only when you send the finished interview there with `POST /v1/interview/sendables/links/{link_id}/knowledge`; `knowledge` lists where it was sent and how each ingest is going. Nothing is proposed or written to Knowledge on its own.
          */
         get: operations["link_result_v1_interview_sendables_links__link_id__result_get"];
         put?: never;
@@ -882,7 +892,7 @@ export interface paths {
         put?: never;
         /**
          * Add a link to an interview
-         * @description Create an interview link. Create a link that lets one respondent take the interview, optionally with a password and an expiry. The link `token` and `path` are shown once; a replay of this request omits them.
+         * @description Create an interview link. Create a link that lets one respondent take the interview, optionally with a password and an expiry. Anyone holding the link can open it, unless you name `members`: then it opens only for one of those members of your organization, signed in to Beakr as themself, and its interview and answers are recorded as theirs (`taken_by` on the result). A member who is not an active member of the organization answers 404 `member_not_found`. The link `token` and `path` are shown once; a replay of this request omits them.
          */
         post: operations["create_link_v1_interview_sendables__sendable_id__links_post"];
         delete?: never;
@@ -999,7 +1009,7 @@ export interface paths {
         put?: never;
         /**
          * Research a question
-         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. To check a claim, pass it as `query` with `mode: "challenge"`: the Facts rows that state it and the ones that state otherwise come back as rows. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
+         * @description A cited answer to `query`, researched across Knowledge, uploaded files and connected integrations. Pass `project_id` to research one project. Typical latency is 5 to 15 seconds, up to 45 when it reads documents from connected integrations. Pass `quick: true` for a short answer within 15 seconds from one search of Knowledge and uploaded files, without connected integrations. Pass `web_search: true` to let a full run also search the public web. For a question whose answer is a list of items, pass `mode: "list"` (the Knowledge cards that could fit, as rows) or `mode: "evidence"` (one row per source that fits, with what it says and a quote checked against the source): one call runs many searches and reports what it covered in `checked` and `not_checked`. To check a claim, pass it as `query` with `mode: "challenge"`: the Facts rows that state it and the ones that state otherwise come back as rows. `text` cites each source by its readable reference in parentheses (`(memo.pdf › p. 7)`), and `citations` lists the cited documents in order of first use. A credential limited to projects must pass one of its projects, and its research does not use connected integrations.
          */
         post: operations["research_v1_knowledge_research_post"];
         delete?: never;
@@ -1019,7 +1029,7 @@ export interface paths {
         put?: never;
         /**
          * Run a Knowledge read command
-         * @description Run one `knowledge_base` read command (`ls`, `cat`, `grep`, `sections` and the rest) over HTTP, with the same results Beakr's own agents get. The body is the command's arguments, for example `{"command": "cat", "page": "..."}`. Without `scope` the read covers everything the caller can see; pass `scope` (a project name or id) to narrow it.
+         * @description Run one `knowledge_base` read command (`search`, `cat`, `grep`, `rows` and the rest) over HTTP, with the same results Beakr's own agents get. The body is the command's arguments, for example `{"command": "cat", "page": "..."}`. Without `scope` the read covers everything the caller can see; pass `scope` (a project name or id) to narrow it. Start with `search` for anything you can put in words: `queries` takes several needs, and each result that is cut gives the address `cat` opens it by. Use `grep` for an exact name or phrase and `rows` for one field across cards. `find` is `search` by its first name.
          */
         post: operations["run_wiki_command_v1_knowledge_wiki_command_post"];
         delete?: never;
@@ -2436,9 +2446,20 @@ export interface paths {
          *     With a `participant` (a member's `user_id`, or a name and/or email), the
          *     interview also gets that person's link, made exactly as
          *     `POST /v1/interview/sendables/{sendable_id}/links` makes it: Beakr sends
-         *     nothing, and `link_url` (shown once) is for you to deliver. So one call goes
-         *     from open flags to a link, for example from a scheduled job with an API key.
-         *     Without one, it is a draft: a person edits it (`edit_url`) and sends it.
+         *     nothing outside Beakr, and `link_url` (shown once) is for you to deliver.
+         *     So one call goes from open flags to a link, for example from a scheduled
+         *     job with an API key. Without one, it is a draft: a person edits it
+         *     (`edit_url`) and sends it.
+         *
+         *     A participant who is an active member of your organization other than you
+         *     (`user_id`, or an `email` that is a member's login email) gets a link that
+         *     is theirs: it opens only for them, signed in to Beakr, they get a Beakr
+         *     notification with it, and their answers are recorded on the flags as
+         *     theirs, by account (`answered_by` names them, `answered_by_user_id` is
+         *     their user id, `answered_by_verified` is true). `participant.members_only:
+         *     false` keeps a link anyone holding it can open; `true` requires a member.
+         *     Anyone else's link opens for whoever holds it, and the name and email are
+         *     recorded as given (`answered_by_verified` false).
          *
          *     Each flag records the question that asks about it. When a link of this
          *     interview finishes, Beakr attaches each answer to its flag
@@ -3254,7 +3275,9 @@ export interface paths {
          *     cannot change answers ``403 file_not_writable``; either way nothing is created
          *     and the upload stays open to complete again. ``artifact_id`` instead names
          *     the file to add the upload to as a new version. ``written_by_agent`` marks
-         *     the upload as an agent's work. Answers with the file's indexing job.
+         *     the upload as an agent's work. ``origin_url`` (and ``origin_title``) link the
+         *     record the file was made from in another system; its citations link it too.
+         *     Answers with the file's indexing job.
          */
         post: operations["complete_upload_v1_uploads__upload_id__complete_post"];
         delete?: never;
@@ -3277,6 +3300,38 @@ export interface paths {
          * @description Upload URLs for these parts. PUT each part's bytes and keep the ``ETag`` header.
          */
         post: operations["presign_upload_parts_v1_uploads__upload_id__parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report usage by person and project
+         * @description Usage by person, project, model, day or key.
+         *
+         *     Each row is one combination of the `group_by` dimensions: the people active in
+         *     it, their reads (searches, page views, research runs), their Knowledge writes
+         *     (proposals, facts added, accepts, edits) and the model calls, tokens and cost
+         *     credited to them. A credential limited to projects sees usage in those
+         *     projects only. A project the caller can't open has no `project_name`. The
+         *     window is whole UTC days. Rows come newest day first when `day` is grouped,
+         *     then by the other dimensions in `group_by` order (people and projects by
+         *     name), in the same order on every page and in the CSV. They come a page at
+         *     a time; `total` is the whole window's, and every page of one report reads
+         *     the window its first page did. Usage recorded while you page can repeat a
+         *     row on the next page: tell rows apart by their dimension values.
+         */
+        get: operations["get_usage_v1_usage_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3904,6 +3959,16 @@ export interface components {
              */
             org_id: string;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
+            /**
              * Owner Name
              * @description Name of the person who owns it.
              */
@@ -4072,6 +4137,8 @@ export interface components {
          *       "metadata": {},
          *       "mime_type": "application/pdf",
          *       "org_id": "4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31",
+         *       "origin_title": null,
+         *       "origin_url": null,
          *       "owner_name": "Dana Reyes",
          *       "owner_user_id": "8f2c6a1e-5b3d-4e7f-a9c0-1d2e3f4a5b6c",
          *       "saved_to_files": true,
@@ -4291,6 +4358,16 @@ export interface components {
              * @example 4b1d0c7e-2f3a-4c55-9e1b-7a6d2c8f0e31
              */
             org_id: string;
+            /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            readonly origin_title: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            readonly origin_url: string | null;
             /**
              * Owner Name
              * @description Display name of the owner.
@@ -4530,6 +4607,16 @@ export interface components {
              */
             mime_type?: string | null;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this version was made from, as its upload stated it (`origin_url`); null when that upload stated none (its citations then link the file's).
+             */
+            origin_url?: string | null;
+            /**
              * Size Bytes
              * @description The version's size in bytes
              */
@@ -4728,6 +4815,16 @@ export interface components {
              * @description This file's `on_existing`. Omit to follow the request's.
              */
             on_existing?: ("version" | "new") | null;
+            /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's. Knowledge compiled before the link was stated (an upload whose bytes the file already has is not compiled again) carries it from the file's next compile.
+             */
+            origin_url?: string | null;
             /**
              * Path
              * @description Same path as in prepare request
@@ -5949,6 +6046,16 @@ export interface components {
              */
             job_id?: string | null;
             /**
+             * Origin Title
+             * @description The original record's short name, when its upload gave one.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, as its latest upload stated it (`origin_url`); null when no upload stated one.
+             */
+            origin_url?: string | null;
+            /**
              * Path
              * @description Path where it lives.
              */
@@ -6356,6 +6463,27 @@ export interface components {
              * @description Its URL.
              */
             url: string;
+        };
+        /** DraftEvidenceIn */
+        DraftEvidenceIn: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             * @description Uploaded file retained by this private draft, even while processing.
+             * @example 3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40
+             */
+            artifact_id: string;
+            /**
+             * Title
+             * @description Display name of the uploaded file.
+             */
+            title: string;
+            /**
+             * Visible
+             * @description Whether to share this evidence with participants after finalization.
+             * @default true
+             */
+            visible?: boolean;
         };
         /**
          * DuplicateArtifactRef
@@ -7870,6 +7998,57 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** InterviewDraftIn */
+        InterviewDraftIn: {
+            /**
+             * Files
+             * @description Durable references to uploaded evidence awaiting finalization.
+             */
+            files?: components["schemas"]["DraftEvidenceIn"][];
+            /**
+             * Goals
+             * @description Working interview goals.
+             * @default
+             */
+            goals?: string;
+            /**
+             * Key Questions
+             * @description Working questions in order.
+             */
+            key_questions?: string[];
+            /**
+             * Kind
+             * @description Interview template used for this draft.
+             * @default blank
+             * @enum {string}
+             */
+            kind?: "blank" | "explore" | "brainstorm" | "offboarding" | "procedural";
+            /**
+             * Revision
+             * @description Last saved draft revision; zero creates a draft.
+             * @default 0
+             */
+            revision?: number;
+            /**
+             * Supporting Info
+             * @description Working context for the interviewer.
+             * @default
+             */
+            supporting_info?: string;
+            /**
+             * Title
+             * @description Working title; may be blank until finalization.
+             * @default
+             */
+            title?: string;
+            /**
+             * Voice
+             * @description Voice to use after finalization.
+             * @default marin
+             * @enum {string}
+             */
+            voice?: "marin" | "cedar" | "alloy" | "ash" | "ballad" | "coral" | "echo" | "sage" | "shimmer" | "verse";
+        };
         /**
          * InterviewFromReviewsBody
          * @description Which flags to ask about, and who the interview is for.
@@ -7989,6 +8168,12 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members Only
+             * @description The link opens only for the recipient, signed in to Beakr.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Result Url
              * @description The URL of this link's result (`GET`, with the same credential).
              */
@@ -8007,7 +8192,7 @@ export interface components {
             sendable_id: string;
             /**
              * Url
-             * @description The link to give the participant. Anyone holding it can take the interview, so treat it as a secret. Shown on the first response only; absent from an idempotent replay.
+             * @description The link to give the participant. Anyone holding it can take the interview (a members-only link opens only for its member, signed in), so treat it as a secret. Shown on the first response only; absent from an idempotent replay.
              */
             url?: string | null;
         };
@@ -8036,6 +8221,12 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members Only
+             * @description The link opens only for the participant, signed in to Beakr (`participant.members_only`).
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Result Url
              * @description Where to read the interview's progress and answers (the link result route).
              */
@@ -8043,20 +8234,30 @@ export interface components {
         };
         /**
          * InterviewLinkRecipient
-         * @description Who the link is for. A label only: Beakr never contacts them.
+         * @description Who the link is for; a member's link opens only for them. Beakr never emails them.
          */
         InterviewLinkRecipient: {
             /**
              * Email
-             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it and never matches it to an account.
+             * @description The person's email, shown beside the link in Beakr. Beakr sends nothing to it. When it is a member's login email, the link is tied to them (`members_only`).
              * @example dana@example.com
              */
             email?: string | null;
+            /**
+             * Members Only
+             * @description Who the link opens for. Omitted (the default): when the recipient is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and its answers are recorded as theirs. Anyone else gets a link anyone holding it can open, with the name and email recorded as stated. `true`: the recipient must be a member. `false`: a link anyone holding it can open, whoever the recipient is.
+             */
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr. Never contacted.
              */
             name?: string | null;
+            /**
+             * User Id
+             * @description A member of your organization (user id); their name and email label the link.
+             */
+            user_id?: string | null;
         };
         /** JobError */
         JobError: {
@@ -8452,6 +8653,25 @@ export interface components {
              */
             next_cursor?: string | null;
         };
+        /** KnowledgeOtherValue */
+        KnowledgeOtherValue: {
+            /**
+             * Address
+             * @description `cat` with `row` opens it.
+             */
+            address: string;
+            /**
+             * Value
+             * @description What the card records for the same field in this other row, cut at 130 characters in the same way.
+             */
+            value: string;
+            /**
+             * When
+             * @description When it holds: a date or a period.
+             * @default null
+             */
+            when?: string | null;
+        };
         /**
          * KnowledgeProfileOrganization
          * @description An organization Knowledge should recognize and follow in this project.
@@ -8738,6 +8958,79 @@ export interface components {
              * @description The projects the read searched, when narrowed.
              */
             project_ids: string[];
+        };
+        /** KnowledgeSearchResult */
+        KnowledgeSearchResult: {
+            /**
+             * Address
+             * @description `cat` with `row` opens this row with its evidence.
+             */
+            address: string;
+            /**
+             * Also Recorded
+             * @description Other values the same card records for the field.
+             */
+            also_recorded: components["schemas"]["KnowledgeOtherValue"][];
+            /**
+             * Disputed
+             * @description Whether another source contradicts it.
+             */
+            disputed: boolean;
+            /**
+             * Field
+             * @description The field a table row states; none for text.
+             * @default null
+             */
+            field?: string | null;
+            /**
+             * More Sources
+             * @description How many more it cites; `cat` with `row` names them all.
+             * @default 0
+             */
+            more_sources?: number;
+            /**
+             * Need
+             * @description The need it answers, as sent in `queries` or `query`.
+             */
+            need: string;
+            /**
+             * Page Id
+             * Format: uuid
+             * @description Id of the page.
+             * @example 9d2e41b7-5c3a-4f6e-8b10-6a7c2d9e0f14
+             */
+            page_id: string;
+            /**
+             * Page Type
+             * @description The Knowledge page type.
+             */
+            page_type: string;
+            /**
+             * Section Id
+             * @description Id of the page section.
+             */
+            section_id: string;
+            /**
+             * Sources
+             * @description The places it cites, as the text names them, at most 12.
+             */
+            sources: string[];
+            /**
+             * Title
+             * @description Title of the knowledge search.
+             */
+            title: string;
+            /**
+             * Value
+             * @description The value, whole up to 1,200 characters, also where the text prints less of it. A longer one is cut around the words asked for and ends with `[cut: cat {row: "..."}]`, the call that opens the row in full.
+             */
+            value: string;
+            /**
+             * When
+             * @description When it holds: a date or a period.
+             * @default null
+             */
+            when?: string | null;
         };
         /**
          * LabelCreate
@@ -9366,6 +9659,46 @@ export interface components {
             status: string;
         };
         /**
+         * LinkMemberIn
+         * @description A member of your organization a members-only link opens for: a user id or an email.
+         */
+        LinkMemberIn: {
+            /**
+             * Email
+             * @description The member's login email; it must be an active member's.
+             * @example dana@example.com
+             */
+            email?: string | null;
+            /**
+             * User Id
+             * @description The member's user id.
+             */
+            user_id?: string | null;
+        };
+        /**
+         * LinkMemberOut
+         * @description A member of the organization, as a members-only link names or records them.
+         */
+        LinkMemberOut: {
+            /**
+             * Email
+             * @description The member's login email.
+             * @example dana@example.com
+             */
+            email?: string | null;
+            /**
+             * Name
+             * @description The member's name in Beakr.
+             */
+            name?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description The member's user id.
+             */
+            user_id: string;
+        };
+        /**
          * LinkResultOut
          * @description Where one link's interview is, and everything it produced so far.
          * @example {
@@ -9414,6 +9747,17 @@ export interface components {
              */
             link_id?: string | null;
             /**
+             * Members
+             * @description The members a members-only link opens for.
+             */
+            members?: components["schemas"]["LinkMemberOut"][];
+            /**
+             * Members Only
+             * @description The link opens only for the members in `members`, signed in to Beakr. False: anyone holding it can open it.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Status
              * @description `not_started`, `in_progress`, `completed`, `revoked` or `expired`. A completed interview stays `completed` after its link expires or is revoked.
              */
@@ -9425,6 +9769,8 @@ export interface components {
             summary: {
                 [key: string]: unknown;
             } | null;
+            /** @description Who took the interview: the member who signed in to a members-only link. Its transcript, write-up and the answers it lands on review flags are recorded as theirs. Null on an open link, whose participant Beakr does not know, or before a member opens it. */
+            taken_by?: components["schemas"]["LinkMemberOut"] | null;
             /**
              * Transcript
              * @description The questions asked and the answers given, in order. Grows while in progress.
@@ -9700,6 +10046,11 @@ export interface components {
             status_messages?: {
                 [key: string]: unknown;
             }[] | null;
+            /**
+             * Stopped
+             * @description True on the reply that ends a turn stopped before its answer finished; null otherwise.
+             */
+            stopped?: boolean | null;
             /**
              * Text
              * @description The text.
@@ -10600,6 +10951,11 @@ export interface components {
              * @example dana@example.com
              */
             email?: string | null;
+            /**
+             * Members Only
+             * @description Who the participant's link opens for. Omitted (the default): when the participant is an active member of your organization (`user_id`, or an `email` that is a member's login email) other than you, the link is tied to them: it opens only for them, signed in to Beakr, and the interview and the answers it lands on the flags are recorded as theirs (`answered_by_user_id`); anyone else gets a link anyone holding it can open, with the name and email recorded as stated, unverified. `true`: the participant must be a member. `false`: a link anyone holding it can open, whoever the participant is.
+             */
+            members_only?: boolean | null;
             /**
              * Name
              * @description The person's name, shown beside the link in Beakr.
@@ -11813,7 +12169,7 @@ export interface components {
         };
         /**
          * ProposalFiledBy
-         * @description Who filed a proposal: the person, and the API credential, client and agent used.
+         * @description Who filed a proposal: the person, and the client and agent used.
          */
         ProposalFiledBy: {
             /**
@@ -11828,12 +12184,6 @@ export interface components {
              * @default null
              */
             client?: string | null;
-            /**
-             * Credential
-             * @description The id of the API credential it came through, when it did.
-             * @default null
-             */
-            credential?: string | null;
             /**
              * Run
              * @description The run label the agent declared; writes that share it can be undone together.
@@ -12781,6 +13131,8 @@ export interface components {
              * @example 2026-10-01T14:32:08Z
              */
             created_at: string;
+            /** @description Private unfinished draft, or null for an interview ready to send. */
+            draft_payload?: components["schemas"]["InterviewDraftIn"] | null;
             /**
              * Evidence
              * @description The evidence that supports it.
@@ -12866,6 +13218,11 @@ export interface components {
              */
             label?: string | null;
             /**
+             * Members
+             * @description Make the link members-only: it opens only for one of these members of your organization (each a `user_id`, or an `email` that is a member's login email), signed in to Beakr as themself, and never for anyone else holding it. The first of them to open it takes it, and its interview and answers are recorded as theirs (`taken_by`). Up to 20. Omitted: anyone holding the link can open it, and `label` is only a label.
+             */
+            members?: components["schemas"]["LinkMemberIn"][];
+            /**
              * Password
              * @description Password the participant must enter (at least 8 characters).
              */
@@ -12926,6 +13283,17 @@ export interface components {
              */
             link_id: string;
             /**
+             * Members
+             * @description The members a members-only link opens for.
+             */
+            members?: components["schemas"]["LinkMemberOut"][];
+            /**
+             * Members Only
+             * @description The link opens only for the members in `members`, signed in to Beakr. False: anyone holding it can open it, and `label` is only a label.
+             * @default false
+             */
+            members_only?: boolean;
+            /**
              * Recipient Email
              * @description Email address the link was sent to, if it was sent.
              */
@@ -12940,6 +13308,8 @@ export interface components {
              * @description Current status of the sendable link.
              */
             status: string;
+            /** @description The member who signed in and took a members-only link: its interview and answers are recorded as theirs. Null on an open link, or until one of its members opens it. */
+            taken_by?: components["schemas"]["LinkMemberOut"] | null;
         };
         /** ServiceAccountIn */
         ServiceAccountIn: {
@@ -13423,6 +13793,12 @@ export interface components {
          */
         SourceEvidence: {
             /**
+             * By Agent
+             * @description True when the words of a `person` excerpt came from an agent or another program (an MCP client, the CLI, an SDK or an API call), not from a person in Beakr. Absent otherwise.
+             * @default null
+             */
+            by_agent?: boolean | null;
+            /**
              * Context Excerpt
              * @description The passage around the quote, for reading it in place. Present on a `sources` read when the citation recorded one; a research answer leaves it out.
              * @default null
@@ -13436,7 +13812,7 @@ export interface components {
             excerpt?: string | null;
             /**
              * Excerpt Kind
-             * @description Whose words `excerpt` is. `quote`: the source's own words, the only kind to show in quotation marks. `description`: Beakr's own wording, such as a description of a figure or a computed value, and words that were not found in the source as written. `person`: a person's attribution, or the words its writer gave for a record in a system outside Beakr. Present whenever `excerpt` is.
+             * @description Whose words `excerpt` is. `quote`: the source's own words, the only kind to show in quotation marks. `description`: Beakr's own wording, such as a description of a figure or a computed value, and words that were not found in the source as written. `person`: words a person or an agent supplied with the citation, such as what was said in a conversation or the words given for a web page or a record in a system outside Beakr; `by_agent` is true when an agent supplied them. Present whenever `excerpt` is.
              * @default null
              */
             excerpt_kind?: ("quote" | "description" | "person") | null;
@@ -13460,6 +13836,12 @@ export interface components {
          * @description One cited passage of a compact record's document.
          */
         SourceExcerpt: {
+            /**
+             * By Agent
+             * @description True when an agent, not a person, supplied a `person` passage (see `evidence.by_agent`). Absent otherwise.
+             * @default null
+             */
+            by_agent?: boolean | null;
             /**
              * Citation Key
              * @description The passage's citation key. The text cites the passage by its readable reference instead; a Knowledge write still accepts the key.
@@ -13495,7 +13877,7 @@ export interface components {
         };
         /**
          * SourceFiledBy
-         * @description Who wrote an inline `conversation`, `agent_note` or `user_note` citation.
+         * @description Who wrote a citation whose words an API caller supplied.
          */
         SourceFiledBy: {
             /**
@@ -13585,6 +13967,26 @@ export interface components {
              * @example c1a7e5d2-4b9f-4f38-a612-7d0e9b3c5f81
              */
             version_id?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * SourceOriginRecord
+         * @description The record a cited file was made from, as its upload stated it (`origin_url`).
+         */
+        SourceOriginRecord: {
+            /**
+             * Title
+             * @description The record's short name there, when given.
+             * @default null
+             */
+            title?: string | null;
+            /**
+             * Url
+             * @description An http or https link to the original record in the system it lives in. Stored as the upload gave it; Beakr never fetches it.
+             * @default null
+             */
+            url?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -13746,7 +14148,7 @@ export interface components {
              */
             excerpts?: components["schemas"]["SourceExcerpt"][] | null;
             /**
-             * @description On an inline citation of a caller's own conversation: the person, agent, client, run and session that wrote it.
+             * @description On a citation whose words an API caller supplied (its own conversation, a web page, an outside record, or a file or item cited in words that were not located in it): the person, agent, client, run and session that wrote the citation.
              * @default null
              */
             filed_by?: components["schemas"]["SourceFiledBy"] | null;
@@ -13767,6 +14169,11 @@ export interface components {
              * @default null
              */
             name?: string | null;
+            /**
+             * @description On a citation of an uploaded file whose upload stated `origin_url`: the record the file was made from, in the system it lives in, to link beside the file.
+             * @default null
+             */
+            origin_record?: components["schemas"]["SourceOriginRecord"] | null;
             /**
              * Provider
              * @description Where the source lives: a connected service (`gdrive`, `dropbox`, `slack` ...) or `upload` for a file Beakr holds itself.
@@ -14663,6 +15070,8 @@ export interface components {
          * @example {
          *       "artifact_type": "protocol",
          *       "on_existing": "version",
+         *       "origin_title": "Protocol P-42",
+         *       "origin_url": "https://lims.example.com/protocols/P-42",
          *       "title": "protocol.pdf",
          *       "written_by_agent": false
          *     }
@@ -14702,6 +15111,16 @@ export interface components {
              */
             on_existing?: "version" | "new";
             /**
+             * Origin Title
+             * @description The original record's short name there, such as `Batch 42` (at most 300 characters), shown as the link's text. Needs `origin_url`.
+             */
+            origin_title?: string | null;
+            /**
+             * Origin Url
+             * @description A link to the record this file was made from, in the system it lives in (an http or https URL, at most 2,048 characters, with no user name or password). The version this upload lands on keeps it, and every citation of the file names and links that record as well as the uploaded copy. Beakr stores it as given and never fetches it. A version uploaded without one keeps the file's. Knowledge compiled before the link was stated (an upload whose bytes the file already has is not compiled again) carries it from the file's next compile.
+             */
+            origin_url?: string | null;
+            /**
              * Parts
              * @description The parts.
              */
@@ -14731,6 +15150,8 @@ export interface components {
          *         "id": "3f6a1c2e-7b4d-4e9a-9c1f-2d8e5b7a6c40",
          *         "ingest_to_wiki": true,
          *         "job_id": "a8c3d1e7-2f6b-4c59-8e0a-1b4d7f9c2e63",
+         *         "origin_title": "Protocol P-42",
+         *         "origin_url": "https://lims.example.com/protocols/P-42",
          *         "path": "protocol.pdf",
          *         "title": "protocol.pdf",
          *         "version_id": "c1a7e5d2-4b9f-4f38-a612-7d0e9b3c5f81"
@@ -15067,6 +15488,198 @@ export interface components {
              */
             size: number;
         };
+        /** UsageReads */
+        UsageReads: {
+            /**
+             * Page Views
+             * @description Knowledge pages opened, in the web app or with `cat`. A page one person opens several times in a UTC day with one key (or in the web app) counts once.
+             */
+            page_views: number;
+            /**
+             * Research Runs
+             * @description Research runs (`research`), in any mode.
+             */
+            research_runs: number;
+            /**
+             * Searches
+             * @description Knowledge searches: `knowledge_base` `sections`, `grep`, `rows`, `query`, `search` (or `find`) and `completions` calls, from Ask and from agents.
+             */
+            searches: number;
+        };
+        /** UsageReport */
+        UsageReport: {
+            /**
+             * Data
+             * @description One row per combination of the dimensions that has any usage.
+             */
+            data: components["schemas"]["UsageRow"][];
+            /**
+             * Dimensions
+             * @description The dimensions grouped by, in order.
+             */
+            dimensions: ("user" | "project" | "model" | "day" | "key")[];
+            /**
+             * From
+             * @description Start of the window (ISO 8601, UTC).
+             */
+            from: string;
+            /**
+             * Group By
+             * @description The dimensions grouped by, comma-separated.
+             */
+            group_by: string;
+            /**
+             * Has More
+             * @description True when more rows follow this page.
+             * @example false
+             */
+            has_more: boolean;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page of rows; null on the last page.
+             * @default null
+             * @example null
+             */
+            next_cursor?: string | null;
+            /**
+             * Scope
+             * @description `self`: the caller's own usage. `org`: everyone's in the organization.
+             * @enum {string}
+             */
+            scope: "self" | "org";
+            /**
+             * To
+             * @description End of the window (ISO 8601, UTC).
+             */
+            to: string;
+            /** @description The whole window's totals, over every page. */
+            total: components["schemas"]["UsageTotals"];
+        };
+        /** UsageRow */
+        UsageRow: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /**
+             * Day
+             * @description `day` grouping: the UTC day, `YYYY-MM-DD`.
+             * @default null
+             */
+            day?: string | null;
+            /**
+             * Key
+             * @description `key` grouping: the API key or token the usage came with. Null in a web session, for accepts and edits, and for background work no key started.
+             * @default null
+             */
+            key?: string | null;
+            /**
+             * Model
+             * @description `model` grouping: the model id. Null for reads and writes, which use none.
+             * @default null
+             */
+            model?: string | null;
+            /**
+             * Project
+             * @description `project` grouping: the project id. Null for usage in no single project (a search across projects, organization-wide work).
+             * @default null
+             */
+            project?: string | null;
+            /**
+             * Project Name
+             * @description `project` grouping: the project's name.
+             * @default null
+             */
+            project_name?: string | null;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /**
+             * User
+             * @description `user` grouping: the person's (or service account's) user id. Null for work Beakr did on its own.
+             * @default null
+             */
+            user?: string | null;
+            /**
+             * User Email
+             * @description `user` grouping: the person's email.
+             * @default null
+             */
+            user_email?: string | null;
+            /**
+             * User Name
+             * @description `user` grouping: the person's name.
+             * @default null
+             */
+            user_name?: string | null;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageTotals */
+        UsageTotals: {
+            /**
+             * Active Users
+             * @description People (and service accounts) with any read, write or model call here.
+             */
+            active_users: number;
+            /**
+             * Calls
+             * @description Model calls.
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @description Model cost in US dollars, at Beakr's model prices.
+             */
+            cost_usd: number;
+            /** @description Reads, by kind. */
+            reads: components["schemas"]["UsageReads"];
+            /**
+             * Tokens
+             * @description Model tokens, input and output together.
+             */
+            tokens: number;
+            /** @description Knowledge writes, by kind. */
+            writes: components["schemas"]["UsageWrites"];
+        };
+        /** UsageWrites */
+        UsageWrites: {
+            /**
+             * Accepts
+             * @description Proposals a person accepted, on the day accepted. Auto-approved proposals are not counted.
+             */
+            accepts: number;
+            /**
+             * Edits
+             * @description Knowledge pages a person edited directly, not by proposal.
+             */
+            edits: number;
+            /**
+             * Facts Added
+             * @description Of those proposals, `add_fact` rows that landed.
+             */
+            facts_added: number;
+            /**
+             * Proposals
+             * @description Knowledge writes filed as proposals, landed or not, on the day filed.
+             */
+            proposals: number;
+        };
         /**
          * UserOut
          * @description Serialized representation of a user record.
@@ -15196,6 +15809,12 @@ export interface components {
              * @default null
              */
             query?: components["schemas"]["KnowledgeQueryResult"] | null;
+            /**
+             * Results
+             * @description `search` only, where the organization has its fuller replies: the lines the text prints as data, in order, long values cut with the call that opens them.
+             * @default null
+             */
+            results?: components["schemas"]["KnowledgeSearchResult"][] | null;
             /**
              * Sources
              * @description The sources it cites or draws on.
@@ -15841,6 +16460,12 @@ export interface components {
              * @default null
              */
             added_at?: string | null;
+            /**
+             * Agent Written
+             * @description True when Beakr wrote the cited document (a workflow output or an agent's document): secondary material built from other sources, not primary evidence. Absent otherwise.
+             * @default null
+             */
+            agent_written?: boolean | null;
             /**
              * Block Id
              * @description The block of the source's extracted layout the quote is in, keyed by page and position (`p3-table`).
@@ -17091,6 +17716,13 @@ export interface components {
              * @description Title of the wiki search hit.
              */
             title: string;
+            /**
+             * Updated At
+             * @description When the page last changed (ISO 8601).
+             * @default null
+             * @example 2026-10-03T09:15:42Z
+             */
+            updated_at?: string | null;
         } & {
             [key: string]: unknown;
         };
@@ -20096,6 +20728,11 @@ export interface operations {
                      * @description With `mode` "list" or "evidence": the `research_set_id` an earlier list or evidence call returned. The call continues from that set's question, plan and kept cards without searching again (`query` may be left out): "list" returns the kept cards from `offset`, "evidence" checks the sources of the kept cards not checked yet. Sets are kept 24 hours; 404 `research_set_not_found` when you hold no such set.
                      */
                     research_set_id?: string;
+                    /**
+                     * @description Also search and read the public web, with each page used cited by its address. Off by default, because the searches are sent to a web search provider outside your organization. Only the full researcher has it: sent with `quick: true` or a `mode`, the request is refused with `web_search_needs_full_research`.
+                     * @default false
+                     */
+                    web_search?: boolean;
                 } & {
                     [key: string]: unknown;
                 }) | unknown | unknown;
@@ -20178,7 +20815,7 @@ export interface operations {
                      * @description The command to run. `help` returns the guidance for every command or action, or for one with `topic`.
                      * @enum {string}
                      */
-                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "find";
+                    command: "ls" | "cat" | "grep" | "sections" | "log" | "blame" | "diff" | "show" | "sources" | "provenance" | "links" | "timeline" | "rows" | "ontology" | "hover" | "references" | "diagnostics" | "completions" | "proposals" | "suggest_parent" | "help" | "query" | "orient" | "search" | "find";
                     /** @description rows: cards linked to this page. */
                     connected_to?: string;
                     /** @description For suggest_parent: the draft body of the page you are about to create. Any [[Page Title]] links in it are the strongest evidence of where the page belongs, so pass the draft whenever you have one. */
@@ -20257,11 +20894,11 @@ export interface operations {
                     parent?: string;
                     /** @description log, proposals: a parent session id, exactly (a swarm's workers). */
                     parent_session?: string;
-                    /** @description find: the most facts from one card per need (default 3, at most 12). */
+                    /** @description search: the most lines one card may give a need (default 3, max 12). */
                     per_card?: number;
                     /** @description Title prefix (for completions). */
                     prefix?: string;
-                    /** @description find: what you need, in plain words, up to 8 needs in one call (or `query` for one). Each is answered on its own. */
+                    /** @description search: up to 8 needs in plain words, answered one after another. `query` takes one. */
                     queries?: string[];
                     /** @description For grep: the pattern. text mode matches a literal case-insensitive SUBSTRING, so a distinctive term or exact phrase hits and a natural-language question does not; regex mode is POSIX and matches per line, so `^` and `$` anchor to line starts and ends. For sections: the semantic query. For rows: words across cells, not meaning. */
                     query?: string;
@@ -20273,6 +20910,8 @@ export interface operations {
                     rev?: number;
                     /** @description Second revision number (for diff end). Defaults to current. */
                     rev2?: number;
+                    /** @description cat: the address a search reply gives to open a line, or several separated by commas: just those rows, whole, with their evidence. Instead of `page`. */
+                    row?: string;
                     /** @description log, proposals: a run, exactly. */
                     run?: string;
                     /** @description Project name or id to read in. Omitted, a read covers every project you can see (a project-restricted credential: its own projects). */
@@ -26731,6 +27370,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Validation error: `error.details.errors` lists every failing field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request was refused; `error.code` says why. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error; retry with backoff and quote `error.request_id` if it persists. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    get_usage_v1_usage_get: {
+        parameters: {
+            query?: {
+                /** @description Dimensions to group by, comma-separated and combinable: `user`, `project`, `model`, `day`, `key` (for example `user,project,day`). */
+                group_by?: string;
+                /** @description Start of the window (ISO 8601), rounded down to a UTC day; default 30 days before `to`. No earlier than 1970-01-01. */
+                from?: string | null;
+                /** @description End of the window (ISO 8601), rounded up to a UTC day; default now. At most 92 days after `from`, and no later than the end of tomorrow (UTC). */
+                to?: string | null;
+                /** @description `self`: your own usage. `org`: everyone's, for organization admins. */
+                scope?: "self" | "org";
+                /** @description Only usage in this project. */
+                project_id?: string | null;
+                /** @description `csv` answers every row as a CSV file instead of a page of JSON. */
+                format?: "json" | "csv";
+                /** @description Opaque cursor from a previous page's `next_cursor`. */
+                cursor?: string | null;
+                /** @description Page size, 1 to 200. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReport"];
+                    "text/csv": string;
                 };
             };
             /** @description Validation error: `error.details.errors` lists every failing field. */

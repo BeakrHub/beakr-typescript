@@ -175,6 +175,7 @@ export const OPERATIONS = {
   "uploads.abortUpload": { method: "DELETE", path: "/v1/uploads/{upload_id}" },
   "uploads.completeUpload": { method: "POST", path: "/v1/uploads/{upload_id}/complete" },
   "uploads.presignUploadParts": { method: "POST", path: "/v1/uploads/{upload_id}/parts" },
+  "usage.getUsage": { method: "GET", path: "/v1/usage" },
 } as const;
 
 export type OperationName = keyof typeof OPERATIONS;
@@ -1503,6 +1504,23 @@ export class UploadsApi {
   }
 }
 
+/** Public operations tagged usage. */
+export class UsageApi {
+  constructor(private readonly transport: Transport) {}
+
+  /** GET /v1/usage (Report usage by person and project) */
+  getUsage(args?: { query?: NonNullable<operations["get_usage_v1_usage_get"]["parameters"]["query"]> }, options?: CallOptions): Promise<OperationResponse<operations["get_usage_v1_usage_get"]>> {
+    const request: RequestOptions = { method: "GET", path: "/v1/usage", query: args?.query as Record<string, QueryValue> | undefined, idempotencyKey: options?.idempotencyKey, signal: options?.signal, headers: options?.headers };
+    return this.transport.request(request);
+  }
+
+  /** Every item of GET /v1/usage, following its cursor. */
+  getUsageAll(args?: { query?: NonNullable<operations["get_usage_v1_usage_get"]["parameters"]["query"]> }, options?: CallOptions & { pageSize?: number }): AsyncGenerator<PageItem<operations["get_usage_v1_usage_get"]>> {
+    const request: RequestOptions = { method: "GET", path: "/v1/usage", query: args?.query as Record<string, QueryValue> | undefined, idempotencyKey: options?.idempotencyKey, signal: options?.signal, headers: options?.headers };
+    return this.transport.paginate(request, options?.pageSize);
+  }
+}
+
 /** All areas, as exposed on `beakr.api`. */
 export class BeakrApi {
   readonly account: AccountApi;
@@ -1525,6 +1543,7 @@ export class BeakrApi {
   readonly skills: SkillsApi;
   readonly threads: ThreadsApi;
   readonly uploads: UploadsApi;
+  readonly usage: UsageApi;
 
   constructor(transport: Transport) {
     this.account = new AccountApi(transport);
@@ -1547,5 +1566,6 @@ export class BeakrApi {
     this.skills = new SkillsApi(transport);
     this.threads = new ThreadsApi(transport);
     this.uploads = new UploadsApi(transport);
+    this.usage = new UsageApi(transport);
   }
 }
