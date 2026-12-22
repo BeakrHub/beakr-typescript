@@ -3,7 +3,7 @@
 Releases of `@beakr/sdk`, the Beakr TypeScript SDK.
 Each release lists the public API changes it supports, taken from the API changelog.
 
-## @beakr/sdk 0.10.0 (2026-12-18)
+## @beakr/sdk 0.11.0 (2026-12-22)
 
 ### Changes
 
@@ -56,6 +56,11 @@ Each release lists the public API changes it supports, taken from the API change
   With `quick: true` or a `mode` it is refused with
   `web_search_needs_full_research`; a value that is not true or false is refused
   with `invalid_web_search`.
+
+## @beakr/sdk 0.10.0 (2026-12-18)
+
+### Changes
+
 - `GET /v1/knowledge/wiki/pages/{page_id}/sources` returns `agent_written` on
   each `WikiPageSource`: true when Beakr wrote the cited document (a workflow
   output or an agent's document), so it can be told apart from primary
