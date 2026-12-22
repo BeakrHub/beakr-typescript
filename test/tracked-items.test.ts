@@ -56,6 +56,18 @@ describe("tracked items", () => {
     });
   });
 
+  it("asks why one name is missing, or for everything left out", async () => {
+    const answer = { code: "no_record", title: "Budget", text: "Beakr has no record." };
+    const { fetch, calls } = mockFetch([json({ answer, items: [] }), json({ items: [] })]);
+    const { beakr } = client(fetch);
+    const found = await beakr.integrations.missingItems("p1", "s1", { search: "Budget" });
+    expect(found.answer?.code).toBe("no_record");
+    await beakr.integrations.missingItems("p1", "s1");
+    expect(path(calls[0]!.url)).toBe("/v1/projects/p1/sources/s1/missing-items");
+    expect(query(calls[0]!.url)).toEqual({ search: "Budget" });
+    expect(query(calls[1]!.url)).toEqual({});
+  });
+
   it("follows the cursor through every item, keeping the filters", async () => {
     const { fetch, calls } = mockFetch([json(page([skipped], "c2")), json(page([ingested], null))]);
     const { beakr } = client(fetch);

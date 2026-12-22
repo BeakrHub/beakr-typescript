@@ -120,6 +120,7 @@ export type {
   ToolsQuery,
   TrackedItem,
   TrackedItemsPage,
+  MissingItems,
   TrackedItemsQuery,
   TrackedItemState,
   HistoryImportStatus,
