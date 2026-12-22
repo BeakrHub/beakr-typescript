@@ -17,6 +17,12 @@ export type TrackedItemsPage = ResponseOf<
 >;
 /** One item a source tracks, and what became of it. */
 export type TrackedItem = TrackedItemsPage["data"][number];
+
+/** Why something from a source is not in the project, or all its syncs left out. */
+export type MissingItems = ResponseOf<
+  "/v1/projects/{project_id}/sources/{attachment_id}/missing-items",
+  "get"
+>;
 /** The state of a tracked item: pending, ingested, partial, skipped, failed or removed. */
 export type TrackedItemState = TrackedItem["state"];
 /** What sending a source's items to Knowledge again did. */
@@ -220,6 +226,27 @@ export class Integrations extends Resource {
       method: "GET",
       path: `/v1/projects/${enc(projectId)}/sources/${enc(attachmentId)}/tracked-items`,
       query: { ...trackedItemsQuery(query), cursor: query.cursor, limit: query.limit },
+    });
+  }
+
+  /**
+   * Why something from a project source is not in the project. With `search` (a
+   * name), `answer` gives a `code`, a sentence and a `next_step`: in Knowledge,
+   * pending, skipped, failed, left out by a sync and why, or `no_record` (Beakr
+   * has no record of looking at it, which is not a rejection). Without it,
+   * `items` lists what the source's syncs left out. Names of left-out items go
+   * only to the person whose connection it is (`names_visible`). Scope
+   * `projects:read`.
+   */
+  missingItems(
+    projectId: string,
+    attachmentId: string,
+    query: { search?: string } = {},
+  ): Promise<MissingItems> {
+    return this.transport.request({
+      method: "GET",
+      path: `/v1/projects/${enc(projectId)}/sources/${enc(attachmentId)}/missing-items`,
+      query: { search: query.search },
     });
   }
 
