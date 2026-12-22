@@ -2885,6 +2885,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{project_id}/sources/{attachment_id}/missing-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explain what a source left out
+         * @description Explain why something from a source is not in the project.
+         *
+         *     With `search`, `answer` says what became of the item with that name: in
+         *     Knowledge, pending, skipped, failed, left out by a sync (with the reason
+         *     recorded), or no record of it, with what to try. Without `search`, `items`
+         *     lists what the source's syncs left out. Beakr says only what a sync
+         *     recorded; what a source's filter keeps out is not.
+         *
+         *     Names of items that were left out are given only to the person whose
+         *     connection it is. Anyone else gets `counts` by reason, and a search that
+         *     matches no tracked item answers `not_tracked` whether or not such an item
+         *     was left out.
+         */
+        get: operations["explain_missing_items_v1_projects__project_id__sources__attachment_id__missing_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/projects/{project_id}/sources/{attachment_id}/recompile": {
         parameters: {
             query?: never;
@@ -4675,6 +4706,34 @@ export interface components {
              * @description The org member this author matched, if any.
              */
             user_id?: string | null;
+        };
+        /** AutomaticSearchOut */
+        AutomaticSearchOut: {
+            /**
+             * Due From
+             * @description The search may run again in the first sync for new items from this time, when there is something new. Null when the source has too few items for the search to repeat, when it never repeats, or when no sync has recorded it.
+             */
+            due_from: string | null;
+            /**
+             * Last Looked At
+             * @description When a sync last looked for new items; null when none has recorded it.
+             */
+            last_looked_at: string | null;
+            /**
+             * Last Ran At
+             * @description When the automatic search last finished; null when it never has.
+             */
+            last_ran_at: string | null;
+            /**
+             * Skipped
+             * @description Why the last sync that looked for new items did not run the search: not_due, nothing_new (nothing it had not seen), few_recent (it found few enough items not to need it), first_sync_only or not_used (what is attached and its rules decide). Null when a search followed, even one that did not finish, or when nothing is recorded.
+             */
+            skipped: string | null;
+            /**
+             * Skipped Text
+             * @description The same, in a sentence for a person.
+             */
+            skipped_text: string | null;
         };
         /**
          * BatchKnowledgeSummary
@@ -10374,6 +10433,111 @@ export interface components {
              * @example null
              */
             next_cursor?: string | null;
+        };
+        /** MissingItemCounts */
+        MissingItemCounts: {
+            /**
+             * Folder Put Off
+             * @description Places the automatic search has not reached.
+             */
+            folder_put_off: number;
+            /**
+             * Folder Skipped
+             * @description Places the automatic search skipped.
+             */
+            folder_skipped: number;
+            /**
+             * Gone
+             * @description Taken out because the source no longer has them here.
+             */
+            gone: number;
+            /**
+             * Not About Project
+             * @description Left out as not about this project.
+             */
+            not_about_project: number;
+            /**
+             * Outside Connection
+             * @description Taken out because the connection no longer covers them.
+             */
+            outside_connection: number;
+            /**
+             * Outside Filter
+             * @description Taken out because the filter no longer returns them.
+             */
+            outside_filter: number;
+            /**
+             * Passed Over
+             * @description Seen by the automatic search and not picked.
+             */
+            passed_over: number;
+            /**
+             * Waiting Turn
+             * @description Picked, and waiting for a later sync.
+             */
+            waiting_turn: number;
+        };
+        /** MissingItemOut */
+        MissingItemOut: {
+            /**
+             * At
+             * @description When a sync recorded it (ISO 8601).
+             */
+            at?: string | null;
+            /**
+             * Code
+             * @description What was recorded, as a stable code. What a sync left out: waiting_turn (picked, and over the limit of one sync), not_about_project (the check of new items), passed_over (the automatic search did not pick it), outside_filter, outside_connection or gone (a sync took it out), folder_skipped or folder_put_off (a place the automatic search skipped or has not reached). What the source tracks: in_knowledge, partial, pending, skipped, failed or removed. in_project: the project has it, under another name or through another connection. no_record: Beakr has no record of looking at it, which is not a rejection. not_tracked: you do not own the connection and it tracks nothing by that name.
+             */
+            code: string;
+            /**
+             * External Id
+             * @description The item's key in Beakr; null for a folder or an unknown name.
+             */
+            external_id?: string | null;
+            /**
+             * Next Step
+             * @description What a person can do about it, when there is something.
+             */
+            next_step?: string | null;
+            /**
+             * Text
+             * @description What happened, in a sentence or two for a person.
+             */
+            text: string;
+            /**
+             * Title
+             * @description The item's or folder's name, or the name you asked about.
+             */
+            title: string;
+        };
+        /** MissingItemsOut */
+        MissingItemsOut: {
+            /** @description Why the item named in search is not there; null without one. */
+            answer?: components["schemas"]["MissingItemOut"] | null;
+            /** @description When Beakr last looked for new items here, and when its search last ran. */
+            automatic_search: components["schemas"]["AutomaticSearchOut"];
+            /** @description How many items and places are recorded by reason, over the whole source, whatever the search. */
+            counts?: components["schemas"]["MissingItemCounts"] | null;
+            /**
+             * Items
+             * @description With search: other matches. Without: what the source's syncs left out, at most 200. Items left out are listed to the person whose connection it is only.
+             */
+            items: components["schemas"]["MissingItemOut"][];
+            /**
+             * Names Visible
+             * @description Whether you may see the names of what was left out: it is your connection.
+             */
+            names_visible: boolean;
+            /**
+             * Owner Name
+             * @description Whose connection it is, when their name is known.
+             */
+            owner_name?: string | null;
+            /**
+             * Truncated
+             * @description More was left out than this says: a list stops at 200 items, and Beakr keeps only the most recent, so older ones are neither listed nor counted.
+             */
+            truncated: boolean;
         };
         /**
          * ModelRefusalEventOut
@@ -26100,6 +26264,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryImportStatusOut"];
+                };
+            };
+            /** @description Validation error: `error.details.errors` lists every failing field. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description The request was refused; `error.code` says why. */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error; retry with backoff and quote `error.request_id` if it persists. */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    explain_missing_items_v1_projects__project_id__sources__attachment_id__missing_items_get: {
+        parameters: {
+            query?: {
+                /** @description The name of the item you expected, or part of it (case-insensitive). */
+                search?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissingItemsOut"];
                 };
             };
             /** @description Validation error: `error.details.errors` lists every failing field. */
