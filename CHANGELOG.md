@@ -3,10 +3,15 @@
 Releases of `@beakr/sdk`, the Beakr TypeScript SDK.
 Each release lists the public API changes it supports, taken from the API changelog.
 
-## @beakr/sdk 0.10.0 (2026-12-18)
+## @beakr/sdk 0.12.0 (2026-12-23)
 
 ### Changes
 
+- `GET /v1/jobs/{job_id}`: the `result` of an `integration_sync` job can now hold
+  `sync_paused`, set while a monthly limit is holding the source's items back:
+  `used`, `limit`, how many are `waiting`, `resets_at`, whether upgrading to Pro
+  lifts it (`upgrade_lifts_it`), and a `message` to show the person. Such a sync
+  used to answer a plain `completed`.
 - Three new scopes, for setting Beakr up from an agent. Each opens an action
   that answers a link or acts on the caller's own invitation; the step that
   changes anything stays the person's (approving at the service, paying at
@@ -20,6 +25,18 @@ Each release lists the public API changes it supports, taken from the API change
 - `DELETE /v1/projects/{project_id}/pending-invitations/{invitation_id}` also
   cancels an invitation that shares the project with someone outside the
   organization, for a caller who manages the project; it answered `404` for one.
+
+### Interviews
+
+- `GET /v1/interview/sendables/links/{link_id}/result`: each `transcript` turn
+  adds `event_id`, and `write_up.text` cites the answers a line rests on as
+  `{{interview:<event_id>}}` after that line. Keep a citation with its line when
+  you save an edit; remove them to show the text as plain prose. The PDF and Word
+  exports number them and quote the answers.
+## @beakr/sdk 0.11.0 (2026-12-22)
+
+### Changes
+
 - `GET /v1/projects/{project_id}/sources/{attachment_id}/missing-items`: new.
   Explains why something from a source is not in the project. With `search` (a
   name), `answer` gives a `code`, a sentence and a `next_step`: in Knowledge,
@@ -40,11 +57,6 @@ Each release lists the public API changes it supports, taken from the API change
   `run` and `text` still say what filed it.
 - `POST /v1/knowledge/wiki/command` `search`: a result from a Findings section
   gives the finding's date in `when`; it was null, with the date only in `value`.
-- `POST /v1/knowledge/research` takes `web_search` (default false): true lets a
-  full run also search and read the public web, citing each page by its address.
-  With `quick: true` or a `mode` it is refused with
-  `web_search_needs_full_research`; a value that is not true or false is refused
-  with `invalid_web_search`.
 - `POST /v1/knowledge/wiki/command` takes `search`: the facts and findings that
   answer a need stated in words, one line each, best first. `find` is the same
   command and keeps working. `queries` takes up to 8 needs in one call.
@@ -69,6 +81,16 @@ Each release lists the public API changes it supports, taken from the API change
   an API call) rather than from a person in Beakr. Absent otherwise.
   `excerpt_kind` keeps its three values. A citation of a file or connected item
   in words that were not located in it now carries `filed_by` too.
+- `POST /v1/knowledge/research` takes `web_search` (default false): true lets a
+  full run also search and read the public web, citing each page by its address.
+  With `quick: true` or a `mode` it is refused with
+  `web_search_needs_full_research`; a value that is not true or false is refused
+  with `invalid_web_search`.
+
+## @beakr/sdk 0.10.0 (2026-12-18)
+
+### Changes
+
 - `GET /v1/knowledge/wiki/pages/{page_id}/sources` returns `agent_written` on
   each `WikiPageSource`: true when Beakr wrote the cited document (a workflow
   output or an agent's document), so it can be told apart from primary
