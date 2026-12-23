@@ -9849,6 +9849,11 @@ export interface components {
          */
         LinkTranscriptTurn: {
             /**
+             * Event Id
+             * @description Id of this turn. The write-up cites an answer as `{{interview:<event_id>}}` after the line that rests on it.
+             */
+            event_id?: string | null;
+            /**
              * Text
              * @description What was said, as text (voice turns are transcribed).
              */
@@ -9916,7 +9921,7 @@ export interface components {
             revision: number;
             /**
              * Text
-             * @description The text.
+             * @description Markdown. `{{interview:<event_id>}}` after a line names the answer in `transcript` it rests on; keep it with its line when you save an edit.
              */
             text: string;
             /**
